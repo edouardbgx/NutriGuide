@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Aide à la prescription de la nutrition entérale et parentérale chez l'adulte en réanimation.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriGuide">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>NutriGuide USI</title>
+<meta name="claude:search" content="Outil d'aide à la prescription de nutrition entérale et parentérale pour adultes en réanimation. Le médecin coche les produits disponibles, saisit les données du patient et obtient des cibles énergétiques et protéiques, une voie, un produit avec débit, un plan pour les jours suivants et la surveillance, selon SRLF 2025 et ESPEN 2023. Formulaire à gauche, feuille de prescription à droite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, clinique, sobre
+   IDEA une feuille de prescription de réanimation : formulaire à gauche, ordonnance à droite
+   PICTURE la feuille de prescription vivante : cibles en grand, jauge de couverture, débit
+   COLOUR blanc, encre bleu nuit, bleu SRLF, ocre ESPEN, rouge alerte
+   TYPE IBM Plex Sans + Plex Sans Condensed pour les chiffres
+   LAYOUT deux colonnes au-delà de 980px (saisie / prescription collante), une colonne en dessous */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1620);--panel:light-dark(#f3f6fa,#17212d);--ink:light-dark(#0f1d2e,#e6edf5);--mute:light-dark(#566577,#9aa9b9);--line:light-dark(#d5dde7,#2a3746);--srlf:light-dark(#1f4e8c,#7fb0ee);--espen:light-dark(#8a5a00,#e3b45c);--alert:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2e6b3f,#8fd19e);--warnbg:light-dark(#fdecea,#3a1d1b);--hyp:light-dark(#fff6e0,#2e2614)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 14px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.disc{font-size:14px;color:var(--mute);margin:8px 0 0;max-width:1100px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:20px max(4vw,16px) 40px;max-width:980px;margin:0 auto}
+
+.card{border:1px solid var(--line);border-radius:6px;margin:0 0 14px;padding:12px 14px;background:var(--panel)}
+.ttl{font-size:18px;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+.prodbox>summary,.sub>summary{cursor:pointer;min-height:36px}
+.sub{margin-top:8px}
+.lab{display:block;font-size:15px;margin:10px 0 4px}
+.q{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 0;font-size:15px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg label,.chips label{margin:0;cursor:pointer;position:relative}
+.seg input,.chips input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:9px 14px;min-height:42px;font-size:15px;border-right:1px solid var(--line)}
+.seg label:last-child span{border-right:0}
+.seg input:checked+span{background:var(--srlf);color:var(--bg);font-weight:600}
+.seg{flex-wrap:nowrap;max-width:100%}.seg label{flex:1 1 0;min-width:0;display:flex}.seg span{flex:1;justify-content:center;text-align:center;line-height:1.25}
+.row .seg,.lab+.seg{display:flex;width:100%}
+.seg input:focus-visible+span,.chips input:focus-visible+span{outline:3px solid var(--srlf);outline-offset:-3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips span{display:block;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:20px;background:var(--bg);font-size:15px}
+textarea{width:100%;font:16px "IBM Plex Sans",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical}
+.fb{margin-top:14px}.fb>summary{cursor:pointer;min-height:36px}.fb>summary .ttl{font-weight:700}
+.chips input:checked+span{background:var(--srlf);color:var(--bg);border-color:var(--srlf)}
+.cond{border-left:3px solid var(--srlf);padding-left:12px;margin-top:8px}
+.chips .cond,section.cond,.row>.cond{border-left:0;padding-left:0;margin-top:0}
+.act{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:6px 0}
+.act b{flex:none;font-size:13px;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.act.stop b{background:var(--alert)}.act.reduce b{background:#b45309}.act.change b{background:var(--srlf)}.act.ok b{background:var(--ok)}
+details.more{padding:10px 0}
+details.more summary{cursor:pointer;font-weight:600;min-height:32px}
+.warnbox{background:light-dark(#fff4e0,#33260f);border-left:4px solid #b45309;border-radius:6px;padding:8px 12px;margin:0 0 12px}
+.warnbox ul{margin:4px 0 0}
+.al .go{min-height:32px;padding:3px 10px;font-size:13px;margin-left:6px}
+.okbox{background:light-dark(#e6f4ea,#13281a);border-left:4px solid var(--ok);border-radius:6px;padding:8px 12px}
+[hidden]{display:none!important}
+.cond.missing{border-left-color:var(--alert)}
+.cond.missing::before{content:attr(data-msg);display:block;color:var(--alert);font-weight:600;font-size:14px;margin:4px 0}
+.calc{font-size:14px;color:var(--mute);margin:8px 0 0}
+.calc strong{color:var(--ink)}
+.unit2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.unit2 select{width:auto}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 16px;padding:12px 14px;background:var(--panel)}
+legend{font-weight:700;padding:0 6px}
+label{display:block;font-size:15px;margin:8px 0 2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+input[type=number],input[type=text],select{width:100%;font:16px "IBM Plex Sans",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--srlf);outline-offset:1px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:15px}
+.chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.small{font-size:13px;color:var(--mute)}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--srlf);background:var(--srlf);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--srlf)}
+.prod{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;font-size:15px}
+.prod:last-child{border-bottom:0}
+.prod input{width:20px;height:20px;margin-top:3px}
+#out{border:1px solid var(--line);border-radius:6px;padding:18px clamp(14px,2vw,26px);background:var(--bg)}
+#out h2{font-size:22px;margin:22px 0 8px;letter-spacing:-.01em}
+#out h2:first-child{margin-top:0}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+.tile{background:var(--panel);padding:10px 12px;border-radius:0 0 4px 4px}
+
+.tile .ref{font-size:13px;font-weight:600;color:var(--srlf)}
+.tile.es .ref{color:var(--espen)}
+.num{font:600 clamp(26px,3.2vw,34px)/1.1 "IBM Plex Sans Condensed",sans-serif;white-space:nowrap}
+.unit{font-size:15px;color:var(--mute)}
+.prop{border:1px solid var(--line);border-left:5px solid var(--srlf);border-radius:4px;padding:10px 14px;margin:10px 0}
+.prop.es{border-left-color:var(--espen)}
+.prop h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.al{background:var(--warnbg);border-left:4px solid var(--alert);padding:8px 12px;margin:6px 0;border-radius:2px}
+.hyp{background:var(--hyp);font-size:14px;padding:1px 5px;border-radius:3px}
+.meter{height:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;position:relative;margin:4px 0 2px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--srlf);border-radius:6px}
+.meter b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;text-align:left;vertical-align:top}
+tbody tr:nth-child(odd) td{background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+.src{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}}
+
+/* finitions */
+:root{--page:light-dark(#eef2f7,#0b1119);--card:light-dark(#ffffff,#141d29)}
+body{background:var(--page)}
+header{background:light-dark(#0f2a4a,#0a1a2e);color:#fff;border-bottom:0;padding:16px max(4vw,16px)}
+h1{font-size:clamp(24px,3vw,32px);margin:0;color:#fff}
+h1 span{font-weight:500;opacity:.7}
+.wrap{padding-top:18px}
+.card,#out{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(15,29,46,.06)}
+.card{padding:14px 16px}
+.ttl{font-size:16px;text-transform:none;color:var(--srlf)}
+.prodbox>summary .ttl{color:var(--ink)}
+#lib{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));column-gap:16px}
+
+#out h2{font-size:19px;margin:20px 0 8px}
+.tile{border-radius:8px;background:var(--panel)}
+.prop{border-radius:8px;background:var(--card)}
+.act{border-radius:8px;background:var(--card)}
+.al{border-radius:6px}
+.seg{border-radius:8px}
+.seg span{padding:8px 14px;min-height:40px;display:flex;align-items:center}
+.chips span{display:flex;align-items:center}
+input[type=number],input[type=text],select{border-radius:6px;background:var(--card)}
+.q{padding-top:10px}
+.calc{background:var(--panel);border-radius:6px;padding:6px 10px}
+.calc:empty{display:none}
+.req::after{content:" *";color:var(--alert);font-weight:700}
+.reqnote{font-size:13px;color:var(--mute);margin:0 0 4px}
+.ttl.big{font-size:20px;color:var(--ink);margin-bottom:4px}
+.grp{padding:12px 0 6px;margin-top:10px}
+.grp:first-of-type{margin-top:0}
+.gt{font-size:16px;font-weight:700;color:var(--srlf);margin:0 0 4px}
+.grp.cond{border-left:0;padding-left:0}
+.grp>.q:first-of-type{padding-top:0}
+.opt{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--card);margin:0 0 12px}
+.opth{font-size:19px;font-weight:700;margin-bottom:4px}
+.opt .step{font-size:17px;font-weight:700;color:var(--srlf);margin:2px 0 6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:18px}
+.col .ref{font-size:13px;font-weight:700;color:var(--srlf);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.col.es .ref{color:var(--espen)}
+.col .rx{margin:8px 0 10px}.col .pn{font-size:18px;font-weight:700}.col .rate{font-size:36px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}.col .rate small{font-size:16px;font-weight:500;color:var(--mute)}.col .r24{font-size:18px;font-weight:600}
+.col ul{margin:6px 0 0}
+.tg{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.todo{font-size:17px;font-weight:700;border-left:5px solid var(--srlf);background:var(--bg);border-radius:6px;padding:8px 12px;margin:6px 0}.todo.stop{border-left-color:var(--alert)}.todo.reduce{border-left-color:#b45309}.todo.ok{border-left-color:var(--ok)}
+.recbox{background:var(--panel);border:2px solid var(--srlf);border-radius:10px;padding:2px 16px 10px;margin:0 0 26px}
+.recbox h2{margin-top:12px!important}
+.recbox .opt{background:var(--bg)}
+#out>h2{margin-top:28px}
+.voie{font-size:20px;font-weight:700;border-left:5px solid var(--srlf);background:var(--panel);padding:10px 14px;margin:4px 0 12px;border-radius:6px}
+.alt{margin-top:14px}.alt .altt{font-weight:700;font-size:15px}
+.recos{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:12px}
+.reco{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--card)}
+
+.reco .ref{font-size:13px;font-weight:700;color:var(--srlf);text-transform:uppercase;letter-spacing:.04em}
+.reco.es .ref{color:var(--espen)}
+.reco .tgt{font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.reco .tgt small{font-size:14px;font-weight:500;color:var(--mute)}
+.reco hr{border:0;margin:10px 0}
+.reco .rx{margin:8px 0 10px}.reco .pn{font-size:18px;font-weight:700}.reco .rate{font-size:36px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}.reco .rate small{font-size:16px;font-weight:600;color:var(--mute)}.reco .r24{font-size:17px;font-weight:600}
+.reco .tg{font-size:13px;color:var(--mute);margin:10px 0 0}
+.reco ul{margin:6px 0 0}
+button{border-radius:6px}
+
+/* téléphone */
+#a2hs{display:flex;gap:10px;align-items:flex-start;background:light-dark(#e8f0fb,#132338);border-bottom:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left))}
+#a2hs .a2t{flex:1}#a2hs p{margin:6px 0 0;font-size:15px}#a2hs .ico{display:inline-block;font-weight:700;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+#a2inst{margin-top:8px}#a2x{flex:none;min-width:44px;padding:8px;border:0;font-size:18px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button,label,summary,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom));padding-left:max(4vw,12px,env(safe-area-inset-left));padding-right:max(4vw,12px,env(safe-area-inset-right))}
+summary{list-style-position:inside}
+#goRes{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;min-height:52px;padding:10px 22px;font-size:17px;border-radius:26px;box-shadow:0 4px 14px rgba(15,29,46,.3);white-space:nowrap}
+@media(max-width:600px){
+  .wrap{padding-top:12px;gap:12px}
+  header{padding-bottom:12px}
+  .card{padding:12px}
+  .recbox{padding:2px 12px 10px}
+  #out{padding:14px 12px}
+  .q{flex-direction:column;align-items:stretch;gap:6px}
+  .q>.seg{display:flex;width:100%}
+  .seg span{min-height:46px;padding:8px 6px}
+  .chips span{min-height:44px}
+  .chk{min-height:40px;align-items:center}
+  .chk input,.prod input{width:24px;height:24px;margin-top:0}
+  .prod{padding:8px 0}
+  .unit2 select{min-width:5.5em}
+  .cols,.recos{grid-template-columns:minmax(0,1fr)}
+  details.more summary{min-height:44px;display:flex;align-items:center}
+  .prodbox>summary,.sub>summary,.fb>summary{min-height:44px}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>NutriGuide <span>USI</span></h1>
+</header>
+<div id="a2hs" hidden><div class="a2t"><strong>Ajouter NutriGuide sur votre écran d'accueil</strong>
+<p id="a2ios" hidden>Sur iPhone, dans Safari : touchez le bouton Partager <span class="ico" aria-hidden="true">⬆︎</span> en bas de l'écran, puis « Sur l'écran d'accueil », puis « Ajouter ».</p>
+<p id="a2and" hidden>Sur Android, dans Chrome : touchez le menu <span class="ico" aria-hidden="true">⋮</span> en haut à droite, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».</p>
+<p id="a2oth" hidden>Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Sur Android, dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil ».</p>
+<p class="small">L'outil s'ouvre ensuite comme une application, même sans réseau.</p>
+<button type="button" id="a2inst" hidden>Installer</button></div>
+<button type="button" id="a2x" class="ghost" aria-label="Fermer">✕</button></div>
+<div class="wrap">
+<form id="f" autocomplete="off">
+<details class="card prodbox" id="prodbox" open><summary><span class="ttl req">Produits disponibles dans votre réa</span> <span id="prodCount" class="small"></span></summary>
+
+<div id="lib"></div>
+<details class="sub"><summary>Ajouter un produit absent de la liste</summary>
+<div class="row"><div><label for="mNom">Nom</label><input id="mNom" type="text"></div><div><label for="mType">Type</label><select id="mType"><option value="NE">Entéral</option><option value="NP">Parentéral</option></select></div></div>
+<div class="row"><div><label for="mVol">Volume (mL)</label><input id="mVol" type="text" inputmode="decimal" min="1"></div><div><label for="mKcal">Énergie (kcal pour ce volume)</label><input id="mKcal" type="text" inputmode="decimal" min="1"></div><div><label for="mProt">Protéines ou AA (g)</label><input id="mProt" type="text" inputmode="decimal" min="0" step="0.1"></div></div>
+<div class="row"><div><label for="mGlu">Glucides (g)</label><input id="mGlu" type="text" inputmode="decimal" min="0" step="0.1"></div><div><label for="mLip">Lipides (g)</label><input id="mLip" type="text" inputmode="decimal" min="0" step="0.1"></div><div><label for="mOsm">Osmolarité (mOsm/L)</label><input id="mOsm" type="text" inputmode="decimal" min="0"></div></div>
+<label class="chk"><input id="mFib" type="checkbox"> Contient des fibres (NE)</label>
+<p><button type="button" id="mAdd" class="ghost">Ajouter</button> <span id="mMsg" class="small"></span></p>
+</details>
+</details>
+
+<section class="card patient"><h2 class="ttl big">Patient</h2><p class="reqnote"><span class="req"></span> champ obligatoire pour obtenir la prescription</p>
+<div class="grp"><h3 class="gt">Séjour et poids</h3>
+<div class="row"><div><span class="lab">Sexe</span><div class="seg"><label><input type="radio" name="sexe" value="H"><span>Homme</span></label><label><input type="radio" name="sexe" value="F"><span>Femme</span></label></div></div><div><label for="jour">Jour en réa (J0 = admission)</label><input id="jour" type="text" inputmode="decimal" min="0" max="120"></div></div>
+<div class="row"><div><label for="taille">Taille (cm)</label><input id="taille" type="text" inputmode="decimal" min="120" max="230"></div><div><label for="poids">Poids actuel (kg)</label><input id="poids" type="text" inputmode="decimal" min="25" max="350" step="0.1"></div></div>
+<div class="row"><div><label for="poidsAnt">Poids antérieur (kg)</label><input id="poidsAnt" type="text" inputmode="decimal" min="25" max="350" step="0.1"></div><div><label for="poidsAntMois">Date de ce poids (il y a … mois)</label><input id="poidsAntMois" type="text" inputmode="decimal" min="0" max="120" step="0.5"></div></div>
+<p id="patLine" class="calc"></p>
+<div class="q"><span>Surcharge hydrique ?</span><div class="seg"><label><input type="radio" name="surch" value="non"><span>Non</span></label><label><input type="radio" name="surch" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="surch=oui" id="surchBox" data-msg="Indiquez le poids sec ou habituel."><label for="poidsHab">Poids sec ou habituel (kg)</label><input id="poidsHab" type="text" inputmode="decimal" min="25" max="350" step="0.1"></div>
+<label class="chk"><input id="jeun" type="checkbox"> Apports quasi nuls depuis plus de 10 jours</label>
+</div>
+<div class="grp"><h3 class="gt">Respiratoire et hémodynamique</h3>
+<span class="lab">Support respiratoire</span>
+<div class="seg"><label><input type="radio" name="vent" value="VMI"><span>Ventilation invasive</span></label><label><input type="radio" name="vent" value="VNI"><span>VNI ou OHD</span></label><label><input type="radio" name="vent" value="AA"><span>Aucun</span></label></div>
+<div class="q"><span>Vasopresseurs ?</span><div class="seg"><label><input type="radio" name="vaso" value="non"><span>Non</span></label><label><input type="radio" name="vaso" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="vaso=oui"><span class="lab">Doses sur les 6 dernières heures</span><div class="seg"><label><input type="radio" name="vasoT" value="baisse"><span>Stables ou en baisse</span></label><label><input type="radio" name="vasoT" value="hausse"><span>En hausse</span></label></div></div>
+<div class="row"><div><label for="lact">Lactate (mmol/L)</label><input id="lact" type="text" inputmode="decimal" min="0" step="0.1"></div><div class="cond" data-if="lact>2"><span class="lab">Évolution du lactate</span><div class="seg"><label><input type="radio" name="lactT" value="baisse"><span>Stable ou baisse</span></label><label><input type="radio" name="lactT" value="hausse"><span>Hausse</span></label></div></div></div>
+<p id="chocLine" class="calc"></p>
+</div>
+<div class="grp"><h3 class="gt">Tolérance et contre-indications digestives</h3>
+<div class="q"><span>Contre-indication à la NE ?</span><div class="seg"><label><input type="radio" name="ciq" value="non"><span>Non</span></label><label><input type="radio" name="ciq" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="ciq=oui" id="ci" data-msg="Cochez au moins une contre-indication."></div>
+<div class="q"><span>Signes d'intolérance digestive ?</span><div class="seg"><label><input type="radio" name="intq" value="non"><span>Non</span></label><label><input type="radio" name="intq" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="intq=oui" id="intBox" data-msg="Cochez au moins un signe d'intolérance.">
+<label class="chk"><input id="tVom" type="checkbox"> Vomissements ou régurgitations</label>
+<label class="chk"><input id="tDist" type="checkbox"> Distension abdominale</label>
+<label class="chk"><input id="tDiar" type="checkbox"> Diarrhée</label>
+<label class="chk"><input id="tPersist" type="checkbox"> Persiste malgré baisse de débit et prokinétiques</label></div>
+</div>
+<div class="grp"><h3 class="gt">Sondes et voies d'abord</h3>
+<div class="chips"><label><input id="aSng" type="checkbox"><span>Sonde gastrique</span></label><label><input id="aPp" type="checkbox"><span>Sonde post-pylorique</span></label><label><input id="aVvc" type="checkbox"><span>VVC</span></label><label><input id="aVvp" type="checkbox"><span>VVP</span></label></div>
+</div>
+<div class="grp"><h3 class="gt">Alimentation orale</h3>
+<div class="q"><span>Le patient mange-t-il ?</span><div class="seg"><label><input type="radio" name="mange" value="non"><span>Non</span></label><label><input type="radio" name="mange" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="mange=oui"><label for="oralPct">Part de la cible énergétique couverte par l'oral (%)</label><p class="small" id="oralCible" style="margin:0 0 4px"></p><input id="oralPct" type="text" inputmode="decimal" min="0" max="150">
+<label class="chk"><input id="oral48" type="checkbox"> Ce niveau dure depuis au moins 48 h</label></div>
+<label class="chk"><input id="dysph" type="checkbox"> Troubles de la déglutition</label>
+</div>
+<div class="grp"><h3 class="gt">Situations particulières</h3>
+<div class="chips"><label><input id="pancrea" type="checkbox"><span>Pancréatite aiguë grave</span></label><label><input id="trauma" type="checkbox"><span>Polytraumatisé, TC, médullaire</span></label><label><input id="chirAbdo" type="checkbox"><span>Chirurgie abdominale ou œsophagienne</span></label><label><input id="dv" type="checkbox"><span>Décubitus ventral</span></label><label><input id="eer" type="checkbox"><span>Épuration extra-rénale</span></label><label><input id="brule" type="checkbox"><span>Brûlé grave</span></label><label><input id="abdOuv" type="checkbox"><span>Abdomen ouvert ou exsudat abondant</span></label><label><input id="denut" type="checkbox"><span>Dénutrition sévère avant l'admission</span></label><label><input id="alcool" type="checkbox"><span>Alcoolisme chronique</span></label><label><input id="hypoT" type="checkbox"><span>Hypothermie thérapeutique</span></label><label><input id="hep" type="checkbox"><span>Insuffisance hépatique</span></label><label><input id="ecmo" type="checkbox"><span>ECMO ou curares</span></label></div>
+<div class="cond" data-if="eer?"><span class="lab">Épuration extra-rénale</span><div class="seg"><label><input type="radio" name="eerT" value="C"><span>Continue</span></label><label><input type="radio" name="eerT" value="I"><span>Intermittente</span></label></div></div>
+<div class="cond" data-if="abdOuv?" id="exsBox" data-msg="Indiquez le volume d'exsudat."><label for="exsL">Exsudat perdu (L/24 h)</label><input id="exsL" type="text" inputmode="decimal" min="0" step="0.1"></div>
+<div class="cond" data-if="hep?"><span class="lab">Type d'insuffisance hépatique</span><div class="seg"><label><input type="radio" name="hepT" value="A"><span>Aiguë</span></label><label><input type="radio" name="hepT" value="C"><span>Cirrhose</span></label></div></div>
+</div>
+<div class="grp"><h3 class="gt">Nutrition et apports caloriques en cours</h3>
+<div class="q"><span>Nutrition artificielle en cours ?</span><div class="seg"><label><input type="radio" name="artq" value="non"><span>Non</span></label><label><input type="radio" name="artq" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="artq=oui" id="artBox" data-msg="Indiquez au moins un produit avec son volume.">
+<div class="row"><div><label for="neProd">NE</label><select id="neProd"></select></div><div><label for="neVol">Débit NE actuel (mL/h)</label><input id="neVol" type="text" inputmode="decimal" min="0"></div></div>
+<div class="row"><div><label for="npProd">NP</label><select id="npProd"></select></div><div><label for="npVol">Débit NP actuel (mL/h)</label><input id="npVol" type="text" inputmode="decimal" min="0"></div></div></div>
+<div class="q"><span>Propofol ou glucosé IV ?</span><div class="seg"><label><input type="radio" name="nncq" value="non"><span>Non</span></label><label><input type="radio" name="nncq" value="oui"><span>Oui</span></label></div></div>
+<div class="cond" data-if="nncq=oui" id="nncBox" data-msg="Indiquez un débit de propofol ou de glucosé.">
+<div class="row"><div><label for="propMg">Propofol (mg/h)</label><input id="propMg" type="text" inputmode="decimal" min="0" step="10"></div><div><label for="propC">Concentration</label><select id="propC"><option value="10">1 % (10 mg/mL)</option><option value="20">2 % (20 mg/mL)</option></select></div></div>
+<div class="row"><div><label for="gluMl">Glucosé IV (mL/h)</label><input id="gluMl" type="text" inputmode="decimal" min="0"></div><div><label for="gluC">Concentration</label><select id="gluC"><option value="5">G5 %</option><option value="10">G10 %</option><option value="30">G30 %</option></select></div></div>
+<p id="nncLine" class="calc"></p></div>
+</div>
+<div class="grp"><h3 class="gt">Biologie</h3>
+<div class="row"><div><label for="phos">Phosphorémie</label><div class="unit2"><input id="phos" type="text" inputmode="decimal" min="0" step="0.01"><select id="phosU" aria-label="Unité du phosphore"><option value="mmol">mmol/L</option><option value="mg">mg/L</option></select></div></div>
+<div><label for="gly">Glycémie</label><div class="unit2"><input id="gly" type="text" inputmode="decimal" min="0" step="0.01"><select id="glyU" aria-label="Unité de la glycémie"><option value="mmol">mmol/L</option><option value="g">g/L</option></select></div></div></div>
+</div>
+</section>
+<p><button type="button" id="reset" class="ghost">Tout effacer</button></p>
+</form>
+
+
+<section id="out" aria-live="polite"></section>
+<button type="button" id="goRes" hidden>Voir la recommandation ↓</button>
+<details class="card fb" id="fb"><summary><span class="ttl">Signaler un problème dans les recommandations</span></summary>
+<p class="small">Remplissez, copiez, puis collez le texte dans la conversation du projet. Le cas est joint sans aucune donnée identifiante. Rien n'est enregistré.</p>
+<label for="fbItem">Recommandation concernée</label><select id="fbItem"></select>
+<label>Le problème</label>
+<div class="chips" id="fbCat"><label><input type="checkbox" value="Valeur ou débit faux"><span>Valeur ou débit faux</span></label><label><input type="checkbox" value="Dangereux pour le patient"><span>Dangereux pour le patient</span></label><label><input type="checkbox" value="Il manque une recommandation"><span>Il manque une recommandation</span></label><label><input type="checkbox" value="Alerte injustifiée"><span>Alerte injustifiée</span></label><label><input type="checkbox" value="Incohérence non détectée"><span>Incohérence non détectée</span></label><label><input type="checkbox" value="Superflu"><span>Superflu</span></label><label><input type="checkbox" value="Mal formulé"><span>Mal formulé</span></label></div>
+<label for="fbTxt">Ce que vous auriez proposé</label><textarea id="fbTxt" rows="3" placeholder="Par exemple : arrêter la NE, débit à 40 mL/h, ajouter une alerte sur…"></textarea>
+<p><button type="button" id="fbCopy">Copier le signalement</button> <span id="fbMsg" class="small"></span></p>
+</details>
+</div>
+
+<script id="engine">
+var LIB=[
+{id:"fo",nom:"Fresubin Original",lab:"Fresenius Kabi",type:"NE",vol:100,kcal:100,prot:3.8,glu:14,lip:3.3,fib:false,osm:220,src:"Fiche technique Fresenius Kabi France"},
+{id:"fhe",nom:"Fresubin HP Energy",lab:"Fresenius Kabi",type:"NE",vol:100,kcal:150,prot:7.5,glu:17,lip:5.8,fib:false,osm:300,src:"Fiche produit Fresenius Kabi"},
+{id:"fhef",nom:"Fresubin HP Energy Fibre",lab:"Fresenius Kabi",type:"NE",vol:100,kcal:150,prot:7.5,glu:16.2,lip:5.8,fib:true,osm:360,src:"Fiche produit Fresenius Kabi"},
+{id:"pi",nom:"Peptamen Intense",lab:"Nestlé Health Science",type:"NE",vol:100,kcal:100,prot:9.3,glu:7.3,lip:3.7,fib:false,osm:278,src:"Fiche Nestlé Health Science (Suisse)"},
+{id:"smof986",nom:"SmofKabiven 986 mL",lab:"Fresenius Kabi",type:"NP",vol:986,kcal:1100,prot:50,glu:125,lip:38,osm:1500,voie:"C",src:"RCP ANSM SmofKabiven E"},
+{id:"smof1477",nom:"SmofKabiven 1477 mL",lab:"Fresenius Kabi",type:"NP",vol:1477,kcal:1600,prot:75,glu:187,lip:56,osm:1500,voie:"C",src:"RCP ANSM SmofKabiven E"},
+{id:"smof1970",nom:"SmofKabiven 1970 mL",lab:"Fresenius Kabi",type:"NP",vol:1970,kcal:2200,prot:100,glu:250,lip:75,osm:1500,voie:"C",src:"RCP ANSM SmofKabiven E"},
+{id:"smofp1012",nom:"SmofKabiven Protéine 1012 mL",lab:"Fresenius Kabi",type:"NP",vol:1012,kcal:900,prot:66.3,glu:85.7,lip:29.2,osm:1200,voie:"C",src:"RCP ANSM SmofKabiven Protéine"},
+{id:"smofp1518",nom:"SmofKabiven Protéine 1518 mL",lab:"Fresenius Kabi",type:"NP",vol:1518,kcal:1350,prot:99.4,glu:129,lip:43.8,osm:1200,voie:"C",src:"RCP ANSM SmofKabiven Protéine"},
+{id:"ol1000",nom:"Olimel N9E 1000 mL",lab:"Baxter",type:"NP",vol:1000,kcal:1070,prot:56.9,glu:110,lip:40,osm:1310,voie:"C",src:"RCP ANSM Olimel N9E"},
+{id:"ol1500",nom:"Olimel N9E 1500 mL",lab:"Baxter",type:"NP",vol:1500,kcal:1600,prot:85.4,glu:165,lip:60,osm:1310,voie:"C",src:"RCP ANSM Olimel N9E"},
+{id:"po1000",nom:"Periolimel N4E 1000 mL",lab:"Baxter",type:"NP",vol:1000,kcal:700,prot:25.3,glu:75,lip:30,osm:760,voie:"P",src:"RCP ANSM Periolimel N4E"},
+{id:"po1500",nom:"Periolimel N4E 1500 mL",lab:"Baxter",type:"NP",vol:1500,kcal:1050,prot:38,glu:112.5,lip:45,osm:760,voie:"P",src:"RCP ANSM Periolimel N4E"}
+];
+function r0(x){return Math.round(x)}
+function r1(x){return Math.round(x*10)/10}
+function lorentz(sexe,t){return (sexe==="F"?45.5:50)+0.91*(t-152.4)}
+function poidsRef(p){
+  var base=(p.surcharge&&p.poidsHab>0)?p.poidsHab:p.poids;
+  var imc=base/Math.pow(p.taille/100,2);
+  var pi=lorentz(p.sexe,p.taille);
+  var o={base:base,imc:imc,pi:pi,ref:base,regle:p.surcharge&&p.poidsHab>0?"Poids sec ou habituel (surcharge hydrique, SRLF)":"Poids actuel"};
+  if(imc>=30){o.ref=pi+0.25*(base-pi);o.regle="Poids ajusté = poids idéal + 25 % de l'excès de poids (ESPEN 2023), poids idéal = poids prédit de la ventilation protectrice";}
+  if(imc<18.5)o.regle+=" ; IMC < 18,5 : vigilance syndrome de renutrition inappropriée";
+  return o;
+}
+/* cibles d'un jour donné, en kcal/kg et g/kg */
+function cibles(j,vent){
+  var wk1=j<=6, s, e, f=j<=2?0.7:Math.min(1,0.7+0.3*(j-2)/4);
+  if(vent==="VMI"){
+    s=wk1?{e:[6,8],p:[0.2,0.9],rE:"SRLF 2025",rP:"SRLF 2025"}:{e:[20,30],p:[1.0,1.3],rE:"SRLF 2025",rP:"SRLF 2025"};
+  }else{
+    s=wk1?{e:[20*f,25*f],p:[1.3,1.3],rE:"ESPEN 2023 (SRLF non spécifié)",rP:"ESPEN 2023 (SRLF non spécifié)",hyp:true}:{e:[20,30],p:[1.0,1.3],rE:"SRLF 2025",rP:"SRLF 2025"};
+  }
+  e=wk1?{e:[20*f,25*f],p:[1.3,1.3],rE:"montée progressive",rP:"atteint progressivement",ramp:f}:{e:[20,25],p:[1.3,1.3],rE:"ESPEN 2023",rP:"ESPEN 2023"};
+  return {srlf:s,espen:e};
+}
+function nnc(a){return (a.propofol||0)*1.1+(a.g5||0)*0.2+(a.g10||0)*0.4}
+function fromUnits(a){
+  var ph=a.phos>0?(a.phosU==="mg"?a.phos/31:a.phos):null;
+  var gl=a.gly>0?(a.glyU==="g"?a.gly*5.55:a.gly):null;
+  return {ph:ph,gl:gl};
+}
+function roundRate(mlh){return Math.max(1,Math.round(mlh))}
+/* choix du produit NE : protéines au plus près de la cible à l'énergie visée */
+function choisirNE(prods,kcalNet,protRange,opts){
+  var best=null;
+  prods.forEach(function(p){
+    var enrichi=p.kcal/p.vol>1.2||p.prot/p.vol*100>5;
+    if(opts.evitEnrichi&&enrichi&&prods.some(function(q){return !(q.kcal/q.vol>1.2||q.prot/q.vol*100>5)}))return;
+    if(opts.fibre&&!p.fib&&prods.some(function(q){return q.fib}))return;
+    var vol=kcalNet/(p.kcal/p.vol), rate=roundRate(vol/24), vReel=rate*24;
+    var kc=vReel*p.kcal/p.vol, pr=vReel*p.prot/p.vol;
+    var d=pr<protRange[0]?protRange[0]-pr:(pr>protRange[1]?pr-protRange[1]:0);
+    var mid=(protRange[0]+protRange[1])/2, score=d*10+Math.abs(pr-mid);
+    var tro=false;if(rate<10){rate=10;vReel=240;kc=vReel*p.kcal/p.vol;pr=vReel*p.prot/p.vol;tro=true;d=pr<protRange[0]?protRange[0]-pr:(pr>protRange[1]?pr-protRange[1]:0);score=d*10+Math.abs(pr-mid);}
+    if(!best||score<best.score)best={p:p,rate:rate,vol:vReel,kcal:kc,prot:pr,score:score,enrichi:enrichi,tro:tro};
+  });
+  return best;
+}
+function choisirNP(prods,kcalNet,protRange,voies,poids){
+  var best=null;
+  prods.forEach(function(p){
+    if(p.voie==="C"&&!voies.c)return;
+    if(!voies.c&&!voies.p)return;
+    var need=kcalNet/(p.kcal/p.vol);
+    var over=need>p.vol*1.05;
+    var vol=Math.min(need,p.vol), rate=roundRate(vol/24), vReel=Math.min(rate*24,p.vol);
+    var f=vReel/p.vol, kc=p.kcal*f, pr=p.prot*f, lip=p.lip*f, glu=p.glu*f;
+    var d=pr<protRange[0]?protRange[0]-pr:(pr>protRange[1]?pr-protRange[1]:0);
+    var score=(over?1000:0)+d*10+(p.vol-vReel)/100;
+    if(!best||score<best.score)best={p:p,rate:rate,vol:vReel,kcal:kc,prot:pr,lipKg:lip/poids,gluMgKgMin:glu*1000/(poids*1440),over:over,score:score};
+  });
+  return best;
+}
+function calc(a,produits){
+  var w=poidsRef(a), j=a.jour, C=cibles(j,a.vent), R={w:w,alerts:[],hyp:[],props:[],surv:[]};
+  var perte=a.poidsAnt>0?(a.poidsAnt-a.poids)/a.poidsAnt*100:null, mois=a.poidsAntMois||0;
+  var why=[];if(w.imc<16)why.push("IMC "+r1(w.imc));if(perte!==null&&perte>15&&mois>0&&mois<=6)why.push("perte de poids "+r0(perte)+" % en "+mois+" mois");
+  if(perte!==null&&perte>15&&!(mois>0))R.alerts.push("Perte de poids de "+r0(perte)+" % : précisez la date du poids antérieur pour évaluer le risque de renutrition inappropriée (critère : > 15 % en 3 à 6 mois).");if(a.jeun)why.push("apports quasi nuls > 10 j");if(a.denut)why.push("dénutrition sévère");
+  a.rDenut=why.length>0;R.renut=why;
+  var THI=a.alcool?"Thiamine : dose de l'alcoolisme chronique (voir l'alerte correspondante).":"Thiamine 100 à 300 mg/j IV, à débuter avant la nutrition et pendant au moins 3 jours.";
+  if(a.alcool)R.alerts.push("Alcoolisme chronique : thiamine 250 à 500 mg/j IV en 2 à 3 injections, "+((a.neVol>0||a.npVol>0||a.g5>0||a.g10>0||a.mange==="oui")?"à débuter tout de suite (apports déjà en cours, ne pas les interrompre pour autant)":"avant tout apport glucosé ou nutritionnel")+", pendant 3 à 5 jours, puis 250 à 300 mg/j per os. En cas de signe d'encéphalopathie de Gayet-Wernicke : 500 mg 3 fois par jour IV pendant 3 à 5 jours.");
+  var nc=nnc(a); R.nnc=nc;
+  var u=fromUnits(a); R.u=u;
+  ["srlf","espen"].forEach(function(k){
+    var c=C[k];
+    R[k]={eKg:c.e,pKg:c.p,e:[c.e[0]*w.ref,c.e[1]*w.ref],p:[c.p[0]*w.ref,c.p[1]*w.ref],rE:c.rE,rP:c.rP,hyp:c.hyp};
+  });
+  var pE=R.espen.pKg.slice(),pw=w.ref,pwhy=[];
+  if(a.brule){pE=[Math.max(pE[0],1.5),Math.max(pE[1],2)];pwhy.push("brûlé grave");}
+  if(a.eerC){pE=[Math.max(pE[0],1.5),Math.max(pE[1],1.7)];pwhy.push("épuration extra-rénale continue");}
+  if(a.hep==="C"){pE=[Math.max(pE[0],1.2),Math.max(pE[1],1.5)];pwhy.push("cirrhose");}
+  var exs=a.exsL>0?[15*a.exsL,30*a.exsL]:[0,0];if(a.exsL>0)pwhy.push("exsudat "+r1(a.exsL)+" L/24 h");
+  if(pwhy.length){R.espen.pKg=pE;R.espen.p=[pE[0]*pw+exs[0],pE[1]*pw+exs[1]];/*cible ESPEN augmentée : voir hypothèses*/}
+  var hypoP=u.ph!==null&&u.ph<0.65;
+  if(hypoP){
+    ["srlf","espen"].forEach(function(k){R[k].e=[Math.min(R[k].e[0],480),Math.min(R[k].e[1],480)];R[k].rE=k==="srlf"?"20 kcal/h pendant 48 h":"restriction pendant 48 h";R[k].restreint=true;});
+    R.alerts.push("Hypophosphorémie de renutrition inappropriée ("+String(r1(u.ph*100)/100).replace(".",",")+" mmol/L) : apport limité à 480 kcal/j (20 kcal/h) pendant 48 h puis remontée progressive (SRLF, ESPEN). Supplémenter en phosphore. "+THI);
+  }
+  ["srlf","espen"].forEach(function(k){var m=(R[k].e[0]+R[k].e[1])/2;R[k].eMid=m;R[k].net=Math.max(0,m-nc);});
+  if(a.eer)R.alerts.push("Épuration extra-rénale : si anticoagulation au citrate, l'apport calorique du citrate n'est pas calculé ici.");
+  /* apports actuels */
+  var neP=produits.filter(function(p){return p.id===a.neProd})[0], npP=produits.filter(function(p){return p.id===a.npProd})[0];
+  var cur={ne:neP&&a.neVol>0?a.neVol*neP.kcal/neP.vol:0,neProt:neP&&a.neVol>0?a.neVol*neP.prot/neP.vol:0,np:npP&&a.npVol>0?a.npVol*npP.kcal/npP.vol:0,npProt:npP&&a.npVol>0?a.npVol*npP.prot/npP.vol:0};
+  cur.oral=a.mange==="oui"?(a.oralPct||0)/100*R.srlf.eMid:0;
+  cur.neNom=neP?neP.nom:"";cur.npNom=npP?npP.nom:"";cur.tot=cur.ne+cur.np+nc+cur.oral; cur.prot=cur.neProt+cur.npProt; R.cur=cur;
+  /* voie */
+  var ciNE=a.ci.length>0||a.choc==="nonctrl";
+  var intol=a.tVom||a.tDist;
+  var NE=produits.filter(function(p){return p.type==="NE"}), NP=produits.filter(function(p){return p.type==="NP"});
+  var voies={c:a.aVvc,p:a.aVvp}, accesEnt=a.aSng||a.aPp;
+  R.oral=null;
+  if(a.mange==="oui"&&(cur.ne>0||cur.np>0)&&(a.oralPct||0)>=70&&!a.oral48){
+    var pct=a.oralPct||0, txt, tone;
+    if(pct>=70&&a.oral48){txt="Apports oraux ≥ 70 % de la cible depuis 48 h : arrêter la NE et la NP. Compléments nutritionnels oraux si besoin.";tone="ok";}
+    else if(pct>=70){txt="Réduire la nutrition artificielle au complément de l'oral ; l'arrêter quand l'oral reste ≥ 70 % pendant 48 h.";tone="";}
+    else {var neOral=(cur.ne+cur.oral)/R.srlf.eMid*100;txt="Apports oraux < 70 % : poursuivre la nutrition artificielle en complément de l'oral"+(cur.np>0?(neOral>=60?" ; arrêter d'abord la NP (NE + oral = "+r0(neOral)+" % de la cible)":""):"")+"."+(cur.ne===0&&cur.np===0?" Sans nutrition artificielle : compléments nutritionnels oraux d'abord, puis NE (ESPEN).":"");tone="";}
+    R.oral={txt:txt,tone:tone};
+  }
+  var artif=cur.ne>0||cur.np>0;
+  if(a.mange==="oui"&&(a.oralPct||0)>=70&&a.oral48){
+    R.voieT="Alimentation orale";R.voie=artif?"":"Apports oraux ≥ 70 % de la cible depuis 48 h : pas de nutrition artificielle.";R.oralOK=true;
+  }else if(a.vent==="VNI"&&j<=6&&a.mange==="oui"){
+    R.voieT="Alimentation orale";R.voie="Alimentation orale seule en semaine 1, déglutition surveillée.";
+  }else if(a.choc==="nonctrl"){
+    R.voieT="Nutrition différée";R.voie="Choc non contrôlé : NE différée jusqu'au contrôle du choc (ESPEN).";
+  }else if(a.ci.length){
+    R.voieT="Nutrition parentérale";R.voie="Contre-indication à la NE : "+a.ci.join(", ").replace(/^./,function(c){return c.toLowerCase()})+".";
+  }else if(!accesEnt&&a.mange==="oui"){
+    R.voieT="Alimentation orale";R.voie="Compléments nutritionnels oraux d'abord ; sonde et NE si l'oral reste insuffisant.";R.oralFirst=true;
+  }else if(!accesEnt){
+    R.voie="Poser une sonde gastrique, puis débuter la NE ci-dessous.";R.sonde=true;
+  }else if(a.tPersist){
+    R.voie=a.aPp?"Intolérance persistante : NE par la sonde post-pylorique (SRLF, ESPEN).":"Intolérance persistante malgré prokinétiques : envisager une sonde post-pylorique (SRLF, ESPEN).";
+  }else{
+    R.voie="";
+  }
+  if(a.vaso!==undefined){var lab={non:"pas de choc",ctrl:"choc contrôlé",nonctrl:"choc non contrôlé"}[a.choc];R.choc="État hémodynamique déduit : "+lab+" (vasopresseurs : "+(a.vaso==="oui"?"oui, doses "+(a.vasoT==="hausse"?"en hausse":"stables ou en baisse"):"non")+(a.lact>0?" ; lactate "+a.lact+" mmol/L, "+(a.lactT==="hausse"?"en hausse":"stable ou en baisse"):"")+").";}
+  if(a.trauma)R.alerts.push("Traumatisé : NE précoce plutôt que NP (ESPEN). Apport protéique jusqu'à 1,5–2 g/kg/j envisageable (commentaire ESPEN). Divergence : ESPEN autorise la glutamine entérale 0,2–0,3 g/kg/j les 5 premiers jours ; la SRLF déconseille les immunonutriments.");
+  if(a.chirAbdo)R.alerts.push("Chirurgie abdominale ou œsophagienne : NE précoce (ESPEN). En cas de complication chirurgicale, NE plutôt que NP sauf discontinuité ou obstruction digestive, ou syndrome du compartiment abdominal. Stomie ou fistule à haut débit : évaluer la réinjection du chyme.");
+  if(a.fuite)R.alerts.push("Fuite anastomotique ou fistule non réparée : NE par un accès en aval du défect (ESPEN) ; sans accès d'aval, NE suspendue et NP.");
+  if(a.dysph&&a.vent!=="VMI")R.alerts.push("Dysphagie : alimentation de texture adaptée (ESPEN) ; si la déglutition n'est pas sûre, NE. Si l'oral ne couvre pas la cible : compléments nutritionnels oraux d'abord, puis NE.");
+  if(a.pancrea)R.alerts.push("Pancréatite avec défaillance d'organe : NE en semaine 1, préférée à la NP (SRLF) ; la voie nasojéjunale n'est pas à privilégier sur la voie nasogastrique.");
+  if(a.hypoT)R.alerts.push("Hypothermie thérapeutique : NE à faible débit (10 à 20 mL/h) pendant la phase froide, augmentée après le réchauffement (ESPEN).");
+  if(a.hep==="A")R.alerts.push("Insuffisance hépatique aiguë : NE à faible débit au début ; protéines différées de 24 à 48 h si hyperammoniémie non contrôlée ; surveiller ammoniémie, glycémie et triglycérides (ESPEN).");
+  if(a.hep==="C")R.alerts.push("Cirrhose : ne pas restreindre les protéines, y compris en cas d'encéphalopathie (ESPEN).");
+  if(a.ecmo)R.alerts.push("ECMO ou curares : pas une raison de différer la NE (ESPEN).");
+  if(a.dv)R.alerts.push("Décubitus ventral : poursuivre la NE, prokinétiques en prévention et proclive (SRLF).");
+  if(intol&&!(cur.ne>0))R.alerts.push("Intolérance digestive : rechercher la cause ; prokinétiques (érythromycine et/ou métoclopramide).");
+  if(a.tDiar)R.alerts.push("Diarrhée : préférer un produit avec fibres (SRLF).");
+  /* propositions par référentiel */
+  var neOK=!ciNE&&!(a.vent==="VNI"&&j<=6&&a.mange==="oui");
+  ["srlf","espen"].forEach(function(k){
+    var T=R[k], P={k:k,lignes:[],prod:null,np:null};
+    var lab=k==="srlf"?"SRLF/SFNCM 2025":"ESPEN 2023";
+    P.titre=lab;
+    if(a.vent==="VNI"&&j<=6&&a.mange==="oui"){
+      P.lignes.push(k==="srlf"?"Alimentation orale seule, pas de NE/NP ajoutée en semaine 1.":"Alimentation orale à privilégier ; compléments oraux si apports insuffisants.");
+      R.props.push(P);return;
+    }
+    if(R.oralOK){R.props.push(P);return;}
+    var oralK=cur.oral, besoin=Math.max(0,T.net-oralK);
+    if(R.oralFirst){var bes2=Math.max(0,besoin-cur.np);if(cur.np>0)P.lignes.push("Poursuivre la NP en cours ("+r0(a.npVol/24)+" mL/h).");if(bes2>100)P.lignes.push("Compléments nutritionnels oraux pour apporter environ "+r0(bes2)+" kcal/j de plus.");R.props.push(P);return;}
+    if(neOK){
+      if(!NE.length){P.lignes.push("Aucun produit de NE coché : cochez les produits disponibles.");}
+      else{
+        var ch=choisirNE(NE,besoin,T.p,{evitEnrichi:k==="srlf"&&a.vent==="VMI"&&j<=6,fibre:a.tDiar});
+        if(ch){P.prod=ch;
+          if(a.hypoT&&ch.rate>20){ch.rate=20;ch.vol=480;ch.kcal=480*ch.p.kcal/ch.p.vol;ch.prot=480*ch.p.prot/ch.p.vol;}
+          if(k==="srlf"&&a.vent==="VMI"&&j<=6)P.lignes.push("Solutions enrichies en énergie ou protéines déconseillées en semaine 1.");
+                    if(ch.prot<T.p[0]-10&&!T.restreint)P.lignes.push("Ajouter "+r0(T.p[0]-ch.prot)+" g/j de protéines (module protéique) : "+r0(ch.prot)+" g apportés pour une cible de "+(r0(T.p[0])===r0(T.p[1])?r0(T.p[0]):r0(T.p[0])+" à "+r0(T.p[1]))+" g.");
+          if(a.choc==="ctrl"&&ch.rate>20&&!(cur.ne>0))P.lignes.push("Choc contrôlé : commencer à 10 à 20 mL/h, puis augmenter jusqu'à ce débit.");
+        }
+      }
+      if(!accesEnt){var al=[],anp=null;
+        if(k==="espen"&&j<3&&!a.rDenut)al.push("NP à débuter entre J3 et J7 si la NE reste impossible.");
+        else if(!NP.length)al.push("Aucun produit de NP coché.");
+        else{anp=choisirNP(NP,besoin,T.p,voies,w.ref);
+          if(!anp)al.push(voies.c||voies.p?"Aucune poche compatible avec les voies cochées (poche centrale sans VVC).":"Aucune voie veineuse cochée : cochez VVC ou VVP pour calculer la NP.");
+          else{if(k==="espen"&&j<3&&a.rDenut)al.push("Dénutrition ou risque de renutrition inappropriée : NP débutée sans attendre, montée progressive sur 3 à 5 jours.");
+            if(anp.over)al.push("Une seule poche ne couvre pas la cible : la poche entière est proposée.");
+            al.push("Vitamines et oligo-éléments chaque jour, dans la poche : Cernevit 1 flacon et Nutryelt 1 ampoule (équivalents : Soluvit N + Vitalipid N Adulte, Addaven ou Tracutil). Avec Cernevit, ajouter vitamine K1 10 mg IV une fois par semaine.");if(a.eerC)al.push("EER continue : ajouter thiamine 100 à 200 mg/j et vitamine C 250 à 500 mg/j IV ; doser le cuivre si l'EER dure plus de 2 semaines.");}}
+        P.alt={np:anp,lignes:al};}
+      /* NP de complément */
+      var couvNE=T.net>0?(cur.ne+oralK)/T.net:1;
+      if(cur.ne>0&&couvNE<0.6&&!(intol||a.tPersist)&&P.prod){R.neUp=true;}
+      if(cur.ne>0&&couvNE<0.6&&(intol||a.tPersist)){
+        if(k==="srlf")P.lignes.push(j>=7?"NE < 60 % de la cible : NP de complément possible à partir de J7.":"NE < 60 % de la cible : NP de complément non recommandée avant J7. Optimiser la NE.");
+        else P.lignes.push(j>=4?"NE insuffisante : NP de complément à discuter au cas par cas, après échec des mesures de tolérance.":"NE insuffisante : NP de complément à discuter au cas par cas à partir de J4.");
+        if((k==="srlf"&&j>=7)||(k==="espen"&&j>=4)){var def=Math.max(0,T.net-cur.ne-oralK);if(NP.length&&def>100){P.np=choisirNP(NP,def,[0,1e9],voies,w.ref);P.npComp=true;P.prod=null;P.lignes=P.lignes.filter(function(x){return x.indexOf("Protéines sous")<0});P.lignes.unshift("Poursuivre la NE au débit toléré ("+r0(a.neVol/24)+" mL/h, "+r0(cur.ne)+" kcal/j) et compléter par la NP ci-dessus.");}}
+      }
+    }else{
+      if(k==="espen"&&j<3&&!a.rDenut&&a.ci.length&&a.choc!=="nonctrl"){P.lignes.push("Contre-indication à la NE : NP à débuter entre J3 et J7 ; plus tôt et progressivement si dénutrition sévère.");}
+      else if(a.choc==="nonctrl"){P.lignes.push("Pas de nutrition tant que le choc n'est pas contrôlé ; réévaluer chaque jour.");}
+      else if(!NP.length){P.lignes.push("Aucun produit de NP coché.");}
+      else{
+        if(k==="srlf")P.lignes.push("NE et NP acceptables en semaine 1.");
+        P.np=choisirNP(NP,besoin,T.p,voies,w.ref);
+        if(a.rDenut&&j<3&&k==="espen")P.lignes.push("Dénutrition ou risque de renutrition inappropriée : NP débutée sans attendre, avec montée progressive des apports sur 3 à 5 jours et surveillance du phosphore.");
+        if(!P.np)P.lignes.push("Aucune poche compatible avec les abords disponibles (poche centrale sans VVC).");
+      }
+    }
+    if(P.np){
+      if(P.np.over)P.lignes.push("Une seule poche ne couvre pas la cible : la poche entière est proposée ; compléter avec une seconde poche si besoin.");
+      if(P.np.lipKg>1.5)P.lignes.push("Lipides > 1,5 g/kg/j (ESPEN).");
+      if(P.np.gluMgKgMin>5)P.lignes.push("Glucose > 5 mg/kg/min (ESPEN).");
+      P.lignes.push("Vitamines et oligo-éléments chaque jour, dans la poche : Cernevit 1 flacon et Nutryelt 1 ampoule (équivalents : Soluvit N + Vitalipid N Adulte, Addaven ou Tracutil). Avec Cernevit, ajouter vitamine K1 10 mg IV une fois par semaine.");if(a.eerC)P.lignes.push("EER continue : ajouter thiamine 100 à 200 mg/j et vitamine C 250 à 500 mg/j IV ; doser le cuivre si l'EER dure plus de 2 semaines.");
+    }
+    R.props.push(P);
+  });
+  var kd=function(P){return P?[P.prod?P.prod.p.id:"",P.np?P.np.p.id:"",P.npComp?1:0,P.lignes.some(function(x){return x.indexOf("Pas de nutrition")===0})?1:0].join("|"):""},ka=function(P){return P&&P.alt?(P.alt.np?P.alt.np.p.id:"x"):""};
+  R.kd=kd;R.ka=ka;R.diffAct=kd(R.props[0])!==kd(R.props[1])||ka(R.props[0])!==ka(R.props[1]);
+  /* actions sur la nutrition en cours */
+  var A=[], act=function(t,x){A.push({t:t,x:x.charAt(0).toUpperCase()+x.slice(1)})};
+  var npStop=false, cR=20, neRate=a.neVol/24, npRate=a.npVol/24, srlfP=R.props[0], espP=R.props[1];
+  if(cur.ne>0){
+    if(a.ci.length)act("stop","Arrêter la NE ("+neP.nom+", "+r0(neRate)+" mL/h) : contre-indication ("+a.ci.join(", ")+") (ESPEN).");
+    else if(a.choc==="nonctrl")act("stop","Suspendre la NE ("+neP.nom+", "+r0(neRate)+" mL/h) : choc non contrôlé (ESPEN). Reprendre à faible débit dès que le choc est contrôlé.");
+    else if(R.oralOK)act("stop","Arrêter la NE ("+neP.nom+", "+r0(neRate)+" mL/h) : l'oral couvre au moins 70 % de la cible depuis 48 h.");
+    else{
+      if(hypoP){var rr=roundRate(20/(neP.kcal/neP.vol));act("reduce","Réduire la NE à "+rr+" mL/h ("+neP.nom+", soit environ 20 kcal/h) pendant 48 h : hypophosphorémie (SRLF).");}
+      else if(a.choc==="ctrl"&&neRate>(cR=(srlfP&&srlfP.prod&&srlfP.prod.p.id===neP.id?srlfP.prod.rate:20)))act("reduce","Réduire la NE de "+r0(neRate)+" à "+cR+" mL/h (choc contrôlé"+(R.nnc>0?", propofol et glucosé déduits":"")+")"+(cR===20?", puis augmenter prudemment":"")+(intol&&!a.tPersist?" ; prokinétiques pour l'intolérance":"")+".");
+      if(intol&&!a.tPersist&&!(a.choc==="ctrl"&&neRate>cR)){var half=Math.max(10,Math.round(neRate/2));
+        if(srlfP&&srlfP.prod&&srlfP.prod.p.id!==neP.id)act("change","Remplacer "+neP.nom+" ("+r0(neRate)+" mL/h) par "+srlfP.prod.p.nom+" à "+Math.min(half,srlfP.prod.rate)+" mL/h, puis monter à "+srlfP.prod.rate+" mL/h si toléré ; prokinétiques.");
+        else if(half<r0(neRate))act("reduce","Réduire la NE de "+r0(neRate)+" à "+half+" mL/h pendant quelques heures (intolérance), puis remonter si toléré ; prokinétiques.");
+        else act("change","Intolérance : garder la NE à "+r0(neRate)+" mL/h ; prokinétiques.");}
+      if(a.tPersist&&a.aPp)act("change","Intolérance persistante : passer la NE par la sonde post-pylorique (SRLF).");
+      if(a.tPersist&&!a.aPp)act("change","Intolérance persistante malgré prokinétiques : poser une sonde post-pylorique (SRLF, ESPEN).");
+      if(a.vent==="VNI"&&j<=6&&a.mange==="oui")act("change","Patient qui mange sous VNI/OHD en semaine 1 : la SRLF ne recommande pas d'ajouter une NE. Discuter l'arrêt de la NE.");
+      if(!hypoP&&a.choc!=="ctrl"&&!intol&&!a.tPersist){
+        (R.diffAct?[srlfP,espP]:[srlfP]).forEach(function(P){if(!P||!P.prod)return;var lab=R.diffAct?(P.k==="srlf"?"SRLF : ":"ESPEN : "):"";
+          if(P.prod.p.id===neP.id){P.prod.cur=r0(neRate);}
+          else{var rk=roundRate(Math.max(0,R[P.k].net-cur.oral)/24/(neP.kcal/neP.vol));act("change",lab+"remplacer "+neP.nom+" par "+P.prod.p.nom+" à "+P.prod.rate+" mL/h ; ou garder "+neP.nom+" à "+rk+" mL/h.");}
+        });
+      }
+    }
+  }
+  if(cur.np>0){
+    if(R.oralOK)act("stop","Arrêter la NP ("+npP.nom+", "+r0(npRate)+" mL/h) : l'oral couvre au moins 70 % de la cible depuis 48 h.");
+    else if(a.mange==="oui"&&(a.oralPct||0)>0&&(cur.ne+cur.oral)/R.srlf.eMid>=0.6)act("stop","Arrêter la NP ("+npP.nom+", "+r0(npRate)+" mL/h) : "+(cur.ne>0?"NE et oral couvrent ":"l'oral couvre ")+r0((cur.ne+cur.oral)/R.srlf.eMid*100)+" % de la cible (seuil de 60 %).");
+    else if(a.choc==="nonctrl")act("stop","Suspendre la NP ("+npP.nom+", "+r0(npRate)+" mL/h) : choc non contrôlé. Reprendre quand le choc est contrôlé.");
+    else if(srlfP&&srlfP.prod&&!srlfP.npComp){npStop=true;act("change",(cur.ne>0?"Arrêter la NP (":"Remplacer la NP (")+npP.nom+", "+r0(npRate)+" mL/h)"+(cur.ne>0?" quand la NE atteint le débit ci-dessous ; la baisser à mesure que la NE monte.":" par la NE ci-dessous : baisser la NP à mesure que la NE monte, l'arrêter quand la NE atteint son débit."));}
+    if(hypoP&&!npStop){var rn=roundRate(20/(npP.kcal/npP.vol));act("reduce","Réduire la NP à "+rn+" mL/h ("+npP.nom+", environ 20 kcal/h) pendant 48 h : hypophosphorémie (SRLF).");}
+    if(npP.voie==="C"&&!a.aVvc)act("stop","Arrêter "+npP.nom+" : poche réservée à la voie centrale, et aucune VVC cochée.");
+  }
+  var tgt=R.srlf.restreint?480:R.srlf.e[1];
+  if(!A.length&&cur.tot>tgt*1.1&&!(a.mange==="oui")&&!(srlfP&&srlfP.prod&&srlfP.prod.cur!==undefined&&cur.np===0)){var exc=cur.tot-tgt,msg="Apports actuels ("+r0(cur.tot)+" kcal/j, calories non nutritionnelles comprises) au-dessus de la cible ("+r0(tgt)+" kcal/j) : ";
+    if(cur.np>0&&npP){var nr=Math.max(0,Math.round((cur.np-exc)/(npP.kcal/npP.vol)/24));msg+=nr>0?"réduire la NP ("+npP.nom+") de "+r0(npRate)+" à "+nr+" mL/h.":"arrêter la NP ("+npP.nom+").";}
+    else if(cur.ne>0&&neP){var er=Math.max(10,Math.round((cur.ne-exc)/(neP.kcal/neP.vol)/24));msg+="réduire la NE ("+neP.nom+") de "+r0(neRate)+" à "+er+" mL/h.";}
+    else msg+="réduire le propofol ou le glucosé si possible.";
+    act("reduce",msg);}
+  R.actions=A;
+  if(a.rDenut&&!hypoP)R.alerts.push("Risque de renutrition inappropriée ("+why.join(", ")+") : phosphore, potassium et magnésium avant le début puis chaque jour ; montée progressive des apports. "+THI);
+  if(u.gl!==null&&u.gl>10)R.alerts.push("Glycémie "+r1(u.gl)+" mmol/L (> 10 mmol/L, soit 1,8 g/L) : insuline (ESPEN).");
+  R.surv=["Phosphorémie, kaliémie, magnésémie chaque jour la première semaine (ESPEN)."];
+  var neSurv=cur.ne>0||R.props.some(function(P){return P.prod});
+  if(neSurv)R.surv.push("Pas de mesure systématique du volume résiduel gastrique (SRLF).");
+  if(neSurv&&a.vent==="VMI")R.surv.push("NE poursuivie jusqu'à l'extubation, sans jeûne préalable (SRLF).");
+  /* hypothèses retenues pour ce patient */
+  var H=R.hyp,fx=function(x){return String(x).replace(".",",")};
+  H.push(w.ref!==w.base?"IMC "+fx(r1(w.imc))+" ≥ 30 : calculs sur un poids ajusté de "+r0(w.ref)+" kg, poids idéal + 25 % de l'excès (ESPEN 2023), poids idéal = poids prédit de la ventilation protectrice (ARDSNet).":(a.surcharge&&a.poidsHab>0?"Surcharge hydrique : calculs sur le poids sec ou habituel de "+r0(w.base)+" kg (SRLF 2025).":"IMC "+fx(r1(w.imc))+" < 30 : calculs sur le poids actuel de "+r0(w.base)+" kg (SRLF 2025, ESPEN 2023)."));
+  var vl={VMI:"ventilation invasive",VNI:"VNI ou OHD",AA:"sans support ventilatoire"}[a.vent]||"";
+  var rg=function(x){return (x[0]===x[1]?fx(r1(x[0])):fx(r1(x[0]))+" à "+fx(r1(x[1])))+" kcal/kg/j"},eS=rg(R.srlf.eKg),eE=rg(R.espen.eKg);
+  H.push((j<=6?"Semaine 1 (J"+j+")":"Après la première semaine (J"+j+")")+", "+vl+" : cible de "+(eS===eE?eS:eS+" (SRLF 2025) et "+eE+" (ESPEN 2023"+(C.espen.ramp?", montée progressive de 70 % de la cible jusqu'à J2 à 100 % à J6, paliers choisis par le module":"")+")")+(eS===eE?" (ESPEN 2023)":"")+"."+(R.srlf.hyp?" La SRLF 2025 ne fixe pas de cible chez le patient non ventilé en semaine 1 : celle de l'ESPEN 2023 est appliquée.":""));
+  var troP=R.props.filter(function(P){return P.prod&&P.prod.tro})[0],troH=!!troP;
+  if(troH&&!(nc>0))H.push("Le débit calculé était inférieur à 10 mL/h : NE trophique de 10 mL/h retenue, protéines calculées sans déduire le propofol (SRLF 2025, ESPEN 2023).");
+  if(R.oralFirst)H.push("Patient qui mange sans sonde : compléments nutritionnels oraux avant la NE (ESPEN 2023).");
+  if(R.neUp)H.push("NE bien tolérée : augmenter la NE plutôt qu'ajouter une NP de complément, réservée à l'échec de la NE (SRLF 2025).");
+  var hd=(a.vaso==="oui"?(a.vasoT==="hausse"?"amines en hausse":"amines stables ou en baisse"):"pas d'amines")+(a.lact>0?", lactate "+fx(a.lact)+" mmol/L"+(a.lact>2?(a.lactT==="hausse"?" en hausse":" stable ou en baisse"):""):"");
+  H.push({non:"Pas de choc ("+hd+") : nutrition débutée sans restriction hémodynamique (SRLF 2025, ESPEN 2023).",ctrl:"Choc contrôlé ("+hd+") : NE débutée à faible débit puis augmentée (ESPEN 2023 ; ESICM 2017).",nonctrl:"Choc non contrôlé ("+hd+") : nutrition différée jusqu'au contrôle du choc (ESPEN 2023 ; ESICM 2017). Critère retenu par le module : amines en hausse ou lactate > 2 mmol/L en hausse, car aucune recommandation ne le chiffre."}[a.choc]);
+  if(hypoP)H.push("Phosphore à "+fx(r1(u.ph*100)/100)+" mmol/L (< 0,65) : hypophosphorémie de renutrition inappropriée, d'où la restriction à 20 kcal/h pendant 48 h (SRLF 2025, ESPEN 2023) et la thiamine (ESPEN micronutriments 2022).");
+  else if(a.rDenut)H.push("Risque de renutrition inappropriée ("+why.join(", ")+") : apports augmentés progressivement, thiamine avant de nourrir (ESPEN 2023 ; ESPEN micronutriments 2022 ; critères NICE).");
+  if(a.alcool)H.push("Alcoolisme chronique : risque élevé de carence en thiamine, d'où la thiamine IV avant tout glucose (EFNS 2010 ; doses de prévention et de traitement de l'encéphalopathie de Gayet-Wernicke selon des avis d'experts, faute d'essai randomisé).");
+  if(pwhy.length)H.push("Protéines augmentées dans la proposition ESPEN : "+pwhy.join(", ")+" (ESPEN 2023).");
+  if(nc>0)H.push("Propofol et glucosé : "+r0(nc)+" kcal/j déduits de la cible"+(troH?", il reste "+r0(R[troP.k].net)+" kcal/j : débit plancher de NE trophique de 10 mL/h, protéines calculées sans déduire le propofol":", déjà pris en compte dans les débits")+" (SRLF 2025, ESPEN 2023).");
+  if(a.mange==="oui")H.push("Alimentation orale à "+r0(a.oralPct||0)+" % de la cible"+((a.oralPct||0)>=70?(a.oral48?" depuis 48 h : sevrage de la nutrition artificielle (ESPEN 2023, seuil de 70 %).":" : sevrage quand ce niveau tient 48 à 72 h (ESPEN 2023, seuil de 70 %)."):" : sous le seuil de sevrage de 70 % (ESPEN 2023)."));
+  if(a.ci.length)H.push("Contre-indication à la NE ("+a.ci.join(", ").toLowerCase()+") : nutrition parentérale (SRLF 2025, ESPEN 2023).");
+  else if(R.sonde)H.push("Aucune sonde cochée : sonde gastrique en première intention (SRLF 2025, ESPEN 2023) ; NP en alternative, acceptable dès la semaine 1 pour la SRLF 2025, entre J3 et J7 pour l'ESPEN 2023.");
+  if(R.props.some(function(P){return P.np||(P.alt&&P.alt.np)}))H.push("NP proposée : vitamines et oligo-éléments chaque jour dès le début (ESPEN micronutriments 2022)"+(a.eerC?" ; EER continue : thiamine et vitamine C selon la revue ESICM 2025, cuivre à doser au-delà de 2 semaines (ESPEN micronutriments 2022)":"")+". Vitamine K1 hebdomadaire avec Cernevit : pratique courante, non chiffrée par les recommandations.");
+  /* plan des jours suivants */
+  R.plan=[];
+  for(var d=j;d<j+7;d++){
+    var c=cibles(d,a.vent);
+    var row={j:d,s:[c.srlf.e[0]*w.ref,c.srlf.e[1]*w.ref],sp:[c.srlf.p[0]*w.ref,c.srlf.p[1]*w.ref],e:[c.espen.e[0]*w.ref,c.espen.e[1]*w.ref],ep:R.espen.p[0],note:""};
+    if(hypoP&&d<j+2){row.s=[Math.min(row.s[0],480),Math.min(row.s[1],480)];row.e=[Math.min(row.e[0],480),Math.min(row.e[1],480)];row.note="Restriction (renutrition inappropriée)";}
+    else if(hypoP&&d===j+2)row.note="Remontée progressive";
+    if(d===7)row.note=(row.note?row.note+" ; ":"")+"Fin de semaine 1 : nouvelles cibles SRLF";
+    if(d===4)row.note=(row.note?row.note+" ; ":"")+"ESPEN : NP de complément discutable si NE insuffisante";
+    if(d===7&&row.note.indexOf("NP")<0)row.note+=" ; SRLF : NP de complément possible";
+    R.plan.push(row);
+  }
+  return R;
+}
+/* contrôles d'incohérence des données saisies : bloq = valeur impossible, warn = à vérifier */
+function coherence(a,produits){
+  var B=[],W=[],ne=produits.filter(function(p){return p.id===a.neProd})[0],np=produits.filter(function(p){return p.id===a.npProd})[0];
+  var b=function(t,f){B.push({t:t,f:f})},w=function(t,f){W.push({t:t,f:f})},neOn=ne&&a.neVol>0,npOn=np&&a.npVol>0;
+  if(!(a.taille>0))b("Taille manquante : saisissez la taille.","taille");
+  if(!(a.poids>0))b("Poids manquant : saisissez le poids actuel.","poids");
+  if(a.taille&&(a.taille<130||a.taille>220))b("Taille de "+a.taille+" cm impossible chez un adulte : corrigez la taille.","taille");
+  if(a.poids&&(a.poids<30||a.poids>300))b("Poids de "+a.poids+" kg impossible : corrigez le poids.","poids");
+  var imc=a.taille>0&&a.poids>0?a.poids/Math.pow(a.taille/100,2):0;
+  if(imc&&(imc<12||imc>80))b("Taille et poids donnent un IMC de "+Math.round(imc)+" kg/m², impossible : corrigez la taille ou le poids.","poids");
+  if(a.jour>365)b("Jour en réanimation supérieur à 365 : corrigez le jour.","jour");
+  if(a.surcharge&&a.poidsHab>0&&a.poidsHab>=a.poids)b("Surcharge hydrique cochée, mais le poids sec ("+a.poidsHab+" kg) n'est pas inférieur au poids actuel ("+a.poids+" kg) : corrigez le poids sec, ou répondez Non à la surcharge.","poidsHab");
+  if(a.poidsAnt>0&&!(a.poidsAntMois>0))b("Poids antérieur sans date : indiquez de quand il date, ou effacez-le.","poidsAntMois");
+  if(a.poidsAntMois>60)b("Poids antérieur de plus de 5 ans : saisissez un poids plus récent, ou effacez-le.","poidsAnt");
+  if(a.lact>25)b("Lactate de "+a.lact+" mmol/L impossible : corrigez la valeur.","lact");
+  if(neOn&&!a.aSng&&!a.aPp)b("NE en cours, mais aucune sonde cochée dans les abords : cochez la sonde utilisée, ou corrigez la nutrition en cours.","aSng");
+  if(npOn&&!a.aVvc&&!a.aVvp)b("NP en cours, mais aucune voie veineuse cochée dans les abords : cochez la voie utilisée, ou corrigez la nutrition en cours.","aVvc");
+  if(ne&&a.neVol/24>250)b("Débit de NE de "+Math.round(a.neVol/24)+" mL/h impossible : corrigez le débit.","neVol");
+  if(np&&a.npVol/24>250)b("Débit de NP de "+Math.round(a.npVol/24)+" mL/h impossible : corrigez le débit.","npVol");
+  if(npOn&&a.npVol>np.vol*1.05)b("Le débit de NP ("+Math.round(a.npVol/24)+" mL/h, soit "+Math.round(a.npVol)+" mL/24 h) dépasse le volume de la poche "+np.nom+" ("+np.vol+" mL) : corrigez le débit ou la poche.","npVol");
+  var ph=a.phos>0?(a.phosU==="mg"?a.phos/31:a.phos):0, gl=a.gly>0?(a.glyU==="g"?a.gly*5.55:a.gly):0;
+  if(ph&&(ph<0.1||ph>5))b("Phosphorémie de "+a.phos+" "+(a.phosU==="mg"?"mg/L":"mmol/L")+" impossible : corrigez la valeur ou l'unité.","phos");
+  if(gl&&(gl<1||gl>60))b("Glycémie de "+a.gly+" "+(a.glyU==="g"?"g/L":"mmol/L")+" impossible : corrigez la valeur ou l'unité.","gly");
+  if(a.tPersist&&!neOn)b("Intolérance persistante cochée alors qu'aucune NE n'est en cours : renseignez la NE en cours, ou décochez l'intolérance.","tPersist");
+  if((a.tVom||a.tDist)&&!neOn&&a.mange!=="oui")b("Signes d'intolérance digestive cochés alors que le patient ne reçoit ni NE ni alimentation orale : renseignez la nutrition en cours, ou décochez les signes.","tVom");
+  if(a.mange==="oui"&&a.oralPct>150)b("Apports oraux à "+a.oralPct+" % de la cible : corrigez le pourcentage.","oralPct");
+  if(a.oral48&&a.mange==="oui"&&a.oralPct<70)b("« Depuis au moins 48 h » coché alors que l'oral couvre moins de 70 % de la cible : corrigez le pourcentage, ou décochez la case.","oral48");
+  if(a.poidsHab>0&&a.poids>0&&Math.abs(a.poidsHab-a.poids)/a.poids>0.4)w("Le poids sec ("+a.poidsHab+" kg) diffère de plus de 40 % du poids actuel ("+a.poids+" kg).","poidsHab");
+  if(a.poidsAnt>0&&a.poids>0&&a.poidsAntMois>0&&a.poidsAntMois<=1&&Math.abs(a.poidsAnt-a.poids)/a.poidsAnt>0.2)w("Le poids a varié de plus de 20 % en un mois ou moins ("+a.poidsAnt+" kg puis "+a.poids+" kg).","poidsAnt");
+  if(a.ci.length>=4)w(a.ci.length+" contre-indications à la NE cochées en même temps.","ci");
+  var propMgH=a.propofol/24*10;
+  if(a.poids>0&&a.propofol>0&&propMgH/a.poids>6)w("Propofol à "+(Math.round(propMgH/a.poids*10)/10)+" mg/kg/h, au-dessus de 6 mg/kg/h.","propMg");
+  if(a.g5>0&&a.g5*0.05/24>40)w("Glucose IV à plus de 40 g/h.","gluMl");
+  if(a.mange==="oui"&&a.choc==="nonctrl")w("Le patient mange alors que le choc est non contrôlé.","lact");
+  if(a.pancrea&&a.ci.indexOf("Occlusion intestinale")>=0)w("Pancréatite aiguë grave et occlusion intestinale cochées ensemble.","pancrea");
+  if(a.jour===0&&neOn&&npOn)w("NE et NP déjà associées le jour de l'admission.","neVol");
+  return {bloq:B,warn:W};
+}
+
+/* auto-test : patients aléatoires, règles de sécurité qui ne doivent jamais être violées */
+function selftest(N,seed){
+  var s=seed||12345, rnd=function(){s=s*16807%2147483647;return (s-1)/2147483646}, pick=function(t){return t[Math.floor(rnd()*t.length)]}, chance=function(p){return rnd()<p};
+  var CIs=["Hémorragie digestive haute active","Ischémie mésentérique","Occlusion intestinale","Syndrome du compartiment abdominal","Fuite anastomotique ou fistule sans accès entéral en aval","Hypoxémie, hypercapnie ou acidose non contrôlée menaçant la vie"];
+  var viol={},ex={},nbBloq=0,nbWarn=0,n=0,cov={},c=function(k){cov[k]=(cov[k]||0)+1};
+  var fail=function(rule,a){viol[rule]=(viol[rule]||0)+1;if(!ex[rule])ex[rule]=JSON.stringify(a)};
+  for(var i=0;i<N;i++){
+    var absurd=chance(0.1), prods=LIB.filter(function(){return chance(0.6)});
+    var ne=prods.filter(function(p){return p.type==="NE"}),np=prods.filter(function(p){return p.type==="NP"});
+    var a={sexe:pick(["H","F"]),taille:absurd?pick([0,90,250,175]):Math.round(145+rnd()*55),poids:absurd?pick([0,15,400,70]):Math.round(38+rnd()*150),
+      jour:Math.floor(rnd()*(absurd?400:30)),vent:pick(["VMI","VMI","VNI","AA"]),vaso:pick(["non","oui"]),vasoT:pick(["baisse","hausse"]),lact:chance(0.5)?Math.round(rnd()*(absurd?40:12)*10)/10:0,lactT:pick(["baisse","hausse"]),
+      ci:CIs.filter(function(){return chance(0.06)}),pancrea:chance(0.05),dv:chance(0.05),eer:chance(0.1),eerC:chance(0.07),brule:chance(0.04),exsL:chance(0.04)?Math.round(rnd()*30)/10:0,alcool:chance(0.05),denut:chance(0.05),hypoT:chance(0.04),hep:pick(["","","","","A","C"]),ecmo:chance(0.04),trauma:chance(0.1),chirAbdo:chance(0.1),dysph:chance(0.05),
+      poidsHab:chance(0.2)?Math.round(40+rnd()*120):0,surcharge:chance(0.15),poidsAnt:chance(0.3)?Math.round(40+rnd()*150):0,poidsAntMois:chance(0.25)?Math.round(rnd()*12):0,jeun:chance(0.1),
+      aSng:chance(0.85),aPp:chance(0.15),aVvc:chance(0.7),aVvp:chance(0.9),tVom:chance(0.1),tDist:chance(0.1),tDiar:chance(0.1),tPersist:chance(0.05),
+      neProd:"",neVol:0,npProd:"",npVol:0,mange:"non",oralPct:0,oral48:false,propofol:chance(0.3)?Math.round(rnd()*(absurd?2000:300))/10*24:0,g5:chance(0.2)?Math.round(rnd()*100)*24:0,g10:0,
+      phos:chance(0.5)?Math.round(rnd()*(absurd?20:2)*100)/100:0,phosU:"mmol",gly:chance(0.5)?Math.round(rnd()*(absurd?100:20)*10)/10:0,glyU:"mmol"};
+    if(ne.length&&chance(0.5)){a.neProd=pick(ne).id;a.neVol=Math.round(rnd()*(absurd?400:120))*24}
+    if(np.length&&chance(0.25)){a.npProd=pick(np).id;a.npVol=Math.round(rnd()*(absurd?400:100))*24}
+    if(chance(a.vent!=="VMI"?0.5:0.1)){a.mange="oui";a.oralPct=Math.round(rnd()*(absurd?200:110));a.oral48=chance(0.5)}
+    var v=!a.vaso||a.vaso==="non";a.choc=(a.vaso!=="oui"&&!(a.lact>2))?"non":((a.vaso==="oui"&&a.vasoT==="hausse")||(a.lact>2&&a.lactT==="hausse"))?"nonctrl":"ctrl";
+    var C=coherence(a,prods);
+    if(C.bloq.length){nbBloq++;continue}
+    if(C.warn.length)nbWarn++;
+    n++;
+    var R;try{R=calc(JSON.parse(JSON.stringify(a)),prods)}catch(e){fail("Le calcul plante",a);continue}
+    var txt=JSON.stringify(R);
+    if(/NaN|Infinity|undefined/.test(txt))fail("Valeur non numérique (NaN) dans le résultat",a);
+    var ciNE=a.ci.length>0||a.choc==="nonctrl";
+    var hypoP=a.phos>0&&a.phos<0.65;
+    if(a.ci.length)c("Contre-indication à la NE");if(a.choc==="nonctrl")c("Choc non contrôlé");if(hypoP)c("Hypophosphorémie");if(R.w.imc>=30)c("Obésité");
+    if(a.neVol>0&&a.ci.length)c("NE en cours + contre-indication");if(R.props.some(function(P){return P.npComp}))c("NP de complément proposée");
+    if(a.mange==="oui"&&a.oralPct>=70&&a.oral48)c("Sevrage atteint");if(a.tDiar)c("Diarrhée");if(a.vent==="VNI"&&a.mange==="oui"&&a.jour<=6)c("VNI + alimentation orale en semaine 1");
+    R.props.forEach(function(P){
+      var T=R[P.k];
+      if(P.prod&&ciNE)fail("NE proposée malgré une contre-indication ou un choc non contrôlé",a);
+      if(P.prod&&!(P.prod.rate>0&&P.prod.rate<=300))fail("Débit de NE hors de 5 à 300 mL/h",a);
+      if(P.np&&!(P.np.rate>0&&P.np.rate<=300))fail("Débit de NP hors de 5 à 300 mL/h",a);
+      if(P.np&&P.np.p.voie==="C"&&!a.aVvc)fail("Poche centrale proposée sans VVC",a);
+      if(P.alt&&P.alt.np&&P.alt.np.p.voie==="C"&&!a.aVvc)fail("Alternative NP centrale sans VVC",a);if(P.alt&&P.alt.np&&!(P.alt.np.rate>0&&P.alt.np.rate<=300))fail("Alternative NP : débit hors limites",a);if(P.alt&&P.alt.np&&P.k==="espen"&&a.jour<3&&!(R.renut&&R.renut.length))fail("Alternative NP ESPEN avant J3",a);if(P.alt&&(a.aSng||a.aPp))fail("Alternative sans sonde alors qu'une sonde est cochée",a);
+      if(P.np&&P.np.vol>P.np.p.vol+1)fail("Volume de NP supérieur à la poche",a);
+      var kc=(P.prod?P.prod.kcal:0)+(P.np?P.np.kcal:0)+(P.npComp?R.cur.ne:0);
+      if(hypoP&&kc>480+150)fail("Apport > 480 kcal/j malgré une hypophosphorémie",a);
+      if(!hypoP&&kc>T.e[1]*1.15+130)fail("Apport proposé au-dessus du plafond de la cible",a);
+      if(P.npComp&&P.k==="srlf"&&a.jour<7)fail("NP de complément SRLF proposée avant J7",a);
+      if(P.npComp&&P.k==="espen"&&a.jour<4)fail("NP de complément ESPEN proposée avant J4",a);
+      if(a.mange==="oui"&&a.oralPct>=70&&a.oral48&&(P.prod||P.np))fail("Nutrition artificielle proposée alors que le sevrage est atteint",a);
+      if(a.vent==="VNI"&&a.jour<=6&&a.mange==="oui"&&(P.prod||P.np))fail("NE/NP ajoutée chez un patient qui mange sous VNI en semaine 1",a);
+      if(P.prod&&a.tDiar&&!P.prod.p.fib&&ne.some(function(p){return p.fib})&&!hypoP)fail("Diarrhée : produit sans fibres choisi alors qu'un produit avec fibres est coché",a);
+    });
+    if(a.neVol>0&&a.neProd&&a.ci.length&&!R.actions.some(function(x){return x.t==="stop"&&/NE/.test(x.x)}))fail("NE en cours + contre-indication sans consigne d'arrêt",a);
+    if(a.neVol>0&&a.neProd&&a.choc==="nonctrl"&&!a.ci.length&&!R.actions.some(function(x){return x.t==="stop"}))fail("NE en cours + choc non contrôlé sans consigne de suspension",a);
+    if(R.w.imc>=30&&!(R.w.ref<=(a.surcharge&&a.poidsHab>0?a.poidsHab:a.poids)+0.01))fail("Poids ajusté supérieur au poids réel chez l'obèse",a);
+    if(!(R.w.ref>0))fail("Poids de référence nul ou négatif",a);
+    if(R.srlf.e[0]>R.srlf.e[1]||R.espen.e[0]>R.espen.e[1])fail("Cible minimale supérieure à la cible maximale",a);
+  }
+  return {total:N,testes:n,bloques:nbBloq,avertis:nbWarn,violations:viol,exemples:ex,couverture:cov};
+}
+/* cas de référence à réponse attendue */
+function refcases(){
+  var base={sexe:"H",taille:175,poids:82,poidsHab:0,surcharge:false,jour:3,vent:"VMI",choc:"non",vaso:"non",ci:[],aSng:true,aPp:false,aVvc:true,aVvp:true,mange:"non",oralPct:0,neProd:"",neVol:0,npProd:"",npVol:0,propofol:0,g5:0,lact:0};
+  var C=[
+    ["Ventilé J3, 82 kg : cible SRLF 6–8 kcal/kg",{},function(R){return Math.round(R.srlf.e[0])===492&&Math.round(R.srlf.e[1])===656}],
+    ["Ventilé J7 : passage à 20–30 kcal/kg",{jour:7},function(R){return Math.round(R.srlf.e[0])===1640&&Math.round(R.srlf.e[1])===2460}],
+    ["Obèse 130 kg 170 cm : poids ajusté ESPEN",{poids:130,taille:170},function(R){return Math.abs(R.w.ref-82.0)<0.6}],
+    ["Femme 160 cm : poids prédit 52,4 kg",{sexe:"F",taille:160,poids:60},function(R){return Math.abs(R.w.pi-52.4)<0.1}],
+    ["Surcharge : poids sec utilisé",{surcharge:true,poidsHab:70,poids:85},function(R){return R.w.ref===70}],
+    ["Hémorragie haute + NE en cours : arrêt de la NE et NP proposée",{ci:["Hémorragie digestive haute active"],neProd:"fo",neVol:1440},function(R){return R.actions.some(function(x){return x.t==="stop"})&&R.props[0].np&&!R.props[0].prod}],
+    ["Choc non contrôlé : pas de nutrition",{choc:"nonctrl"},function(R){return !R.props[0].prod&&!R.props[0].np}],
+    ["Phosphore 0,5 : 480 kcal/j",{phos:0.5,phosU:"mmol"},function(R){return R.srlf.e[1]===480}],
+    ["NE insuffisante et intolérance J9 : NP de complément SRLF",{jour:9,neProd:"fo",neVol:600,tVom:true},function(R){return R.props[0].npComp}],
+    ["NE basse bien tolérée J9 : augmenter la NE, pas de NP",{jour:9,neProd:"fo",neVol:600},function(R){return !R.props[0].npComp&&R.props[0].prod&&R.props[0].prod.rate>25}],
+    ["Propofol 200 mg/h J1 : NE trophique 10 mL/h minimum",{jour:1,propofol:200/10*24},function(R){return R.props[0].prod&&R.props[0].prod.rate>=10}],
+    ["Patient qui mange sans sonde : pas de NE, CNO",{jour:8,vent:"VNI",mange:"oui",oralPct:40,aSng:false,aPp:false},function(R){return R.oralFirst&&!R.props[0].prod}],
+    ["Hypophosphorémie J1 IMC 15 : pas de baisse après restriction",{jour:1,poids:46,phos:0.5},function(R){return R.plan[2].s[0]>=R.plan[1].s[0]}],
+    ["NE insuffisante J3 : pas de NP de complément SRLF",{jour:3,neProd:"fo",neVol:100},function(R){return !R.props[0].npComp}],
+    ["Oral ≥ 70 % depuis 48 h : arrêt proposé",{vent:"AA",jour:10,mange:"oui",oralPct:85,oral48:true},function(R){return !R.props[0].prod&&!R.props[0].np}],
+    ["VNI, mange, J2 : pas de NE ajoutée",{vent:"VNI",jour:2,mange:"oui",oralPct:40},function(R){return !R.props[0].prod}],
+    ["Occlusion sans VVC : poche périphérique",{ci:["Occlusion intestinale"],aVvc:false},function(R){var n=R.props[0].np;return n&&n.p.voie==="P"}],
+    ["Brûlé grave J10 : protéines ESPEN 1,5 à 2 g/kg",{jour:10,brule:true},function(R){return Math.round(R.espen.p[0])===123&&Math.round(R.espen.p[1])===164}],
+    ["EER continue J10 : protéines ESPEN 1,5 à 1,7 g/kg",{jour:10,eerC:true},function(R){return Math.round(R.espen.p[0])===123&&Math.round(R.espen.p[1])===139}],
+    ["Diarrhée J10 : produit avec fibres",{jour:10,tDiar:true},function(R){return R.props[0].prod&&R.props[0].prod.p.fib}],
+    ["Propofol 200 mg/h (1 %) déduit : 528 kcal/j",{propofol:480},function(R){return Math.round(R.nnc)===528}]
+  ];
+  return C.map(function(c){var a=JSON.parse(JSON.stringify(Object.assign({},base,c[1])));var ok=false;try{ok=!!c[2](calc(a,LIB))}catch(e){}return {nom:c[0],ok:ok}});
+}
+if(typeof module!=="undefined")module.exports={calc:calc,LIB:LIB,poidsRef:poidsRef,cibles:cibles,coherence:coherence,selftest:selftest,refcases:refcases};
+</script>
+<script>
+{
+var $=function(id){return document.getElementById(id)};
+var CI=["Hémorragie digestive haute active","Ischémie mésentérique","Occlusion intestinale","Syndrome du compartiment abdominal","Fuite anastomotique ou fistule sans accès entéral en aval","Hypoxémie, hypercapnie ou acidose non contrôlée menaçant la vie"];
+var custom=[];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function all(){return LIB.concat(custom)}
+function desc(p){return p.type==="NE"?(fr(r1(p.kcal/p.vol*100))+" kcal et "+fr(r1(p.prot/p.vol*100))+" g de protéines pour 100 mL"+(p.fib?", avec fibres":"")):(p.kcal+" kcal et "+fr(r1(p.prot))+" g d'acides aminés")}
+function drawLib(){
+  var keep={};document.querySelectorAll("#lib input").forEach(function(i){keep[i.value]=i.checked});
+  var h="",groups=[["NE","Nutrition entérale"],["NPC","Nutrition parentérale, voie centrale"],["NPP","Nutrition parentérale, voie périphérique"]];
+  groups.forEach(function(g){h+='<div class="small" style="grid-column:1/-1;margin:10px 0 2px;font-weight:600">'+g[1]+'</div>';
+    all().filter(function(p){return g[0]==="NE"?p.type==="NE":p.type==="NP"&&(g[0]==="NPC"?p.voie==="C":p.voie!=="C")}).forEach(function(p){
+      h+='<label class="prod"><input type="checkbox" value="'+esc(p.id)+'"'+(keep[p.id]?" checked":"")+'><span><strong>'+esc(p.nom)+'</strong> <span class="small">'+esc(p.lab)+'</span><br><span class="small">'+esc(desc(p))+'</span></span></label>';});
+  });
+  $("lib").innerHTML=h;
+}
+function dispo(){var ids=[];document.querySelectorAll("#lib input:checked").forEach(function(i){ids.push(i.value)});return all().filter(function(p){return ids.indexOf(p.id)>=0})}
+function drawSelects(){
+  var d=dispo();$("prodCount").textContent="("+d.filter(function(p){return p.type==="NE"}).length+" NE, "+d.filter(function(p){return p.type==="NP"}).length+" NP cochés)";["NE","NP"].forEach(function(t){var s=$(t==="NE"?"neProd":"npProd"),v=s.value;
+    s.innerHTML='<option value="">Aucune</option>'+d.filter(function(p){return p.type===t}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.nom)+'</option>'}).join("");
+    if([].some.call(s.options,function(o){return o.value===v}))s.value=v;});
+}
+function rv(n){var i=document.querySelector('input[name="'+n+'"]:checked');return i?i.value:""}
+function vis(el){return !el.closest("[hidden]")}
+function ck(id){var e=$(id);return e.checked&&vis(e)}
+function etatChoc(v,vh,l,lh){
+  if(!v&&!(l>2))return "non";
+  if((v&&vh)||(l>2&&lh))return "nonctrl";
+  return "ctrl";
+}
+function applyIf(){
+  document.querySelectorAll("[data-if]").forEach(function(el){
+    var c=el.getAttribute("data-if"),ok=false,q=c.match(/^(\w+)\?$/);if(q){el.hidden=!ck(q[1]);return}var m=c.match(/^(\w+)(!=|=|>)(.+)$/);
+    if(m[2]===">"){ok=parseFloat($(m[1]).value)>parseFloat(m[3])}else{var v=rv(m[1]);ok=m[2]==="="?v===m[3]:(v!==""&&v!==m[3])}
+    el.hidden=!ok;
+  });
+}
+function read(){
+  var n=function(id){var e=$(id),v=parseFloat(e.value);return isNaN(v)||!vis(e)?0:v};
+  var ci=[];document.querySelectorAll("#ci input:checked").forEach(function(i){if(vis(i))ci.push(i.value)});
+  var vaso=rv("vaso")==="oui",lact=n("lact"),vasoT=vaso?rv("vasoT"):"baisse",lactT=lact>2?rv("lactT"):"baisse";
+  var art=rv("artq")==="oui",mangeOK=vis($("oralPct").closest(".grp"))&&rv("mange")==="oui";
+  return {sexe:rv("sexe"),taille:n("taille"),poids:n("poids"),poidsHab:n("poidsHab"),surcharge:rv("surch")==="oui",jour:Math.max(0,Math.round(n("jour"))),vent:rv("vent"),
+    choc:etatChoc(vaso,vasoT==="hausse",lact,lactT==="hausse"),vaso:vaso?"oui":"non",vasoT:vasoT,lact:lact,lactT:lactT,ci:ci,fuite:ci.some(function(x){return x.indexOf("Fuite")===0}),
+    pancrea:ck("pancrea"),dv:ck("dv"),eer:ck("eer"),eerC:ck("eer")&&rv("eerT")==="C",brule:ck("brule"),abdOuv:ck("abdOuv"),exsL:ck("abdOuv")?n("exsL"):0,denut:ck("denut"),alcool:ck("alcool"),hypoT:ck("hypoT"),hep:ck("hep")?rv("hepT"):"",ecmo:ck("ecmo"),trauma:ck("trauma"),chirAbdo:ck("chirAbdo"),dysph:ck("dysph"),poidsAnt:n("poidsAnt"),poidsAntMois:n("poidsAntMois"),jeun:ck("jeun"),
+    aSng:ck("aSng"),aPp:ck("aPp"),aVvc:ck("aVvc"),aVvp:ck("aVvp"),tVom:ck("tVom"),tDist:ck("tDist"),tDiar:ck("tDiar"),tPersist:ck("tPersist"),
+    neProd:art?$("neProd").value:"",neVol:art?n("neVol")*24:0,npProd:art?$("npProd").value:"",npVol:art?n("npVol")*24:0,mange:mangeOK?"oui":"non",oralPct:mangeOK?n("oralPct"):0,oral48:ck("oral48"),
+    propofol:n("propMg")/parseFloat($("propC").value)*24,g5:n("gluMl")*24*parseFloat($("gluC").value)/5,g10:0,phos:n("phos"),phosU:$("phosU").value,gly:n("gly"),glyU:$("glyU").value};
+}
+function liveLines(a){
+  try{var oc=$("oralCible");if(a.taille>0&&a.poids>0&&a.vent&&$("jour").value!==""){var Rc=calc(JSON.parse(JSON.stringify(a)),[]);oc.textContent="Cible du patient : "+r0(Rc.srlf.e[0])+(r0(Rc.srlf.e[1])!==r0(Rc.srlf.e[0])?" à "+r0(Rc.srlf.e[1]):"")+" kcal/j, soit "+r0(Rc.srlf.eMid*0.7)+" kcal/j pour 70 %.";}else oc.textContent="";}catch(e){}
+  if(a.taille>0&&a.poids>0){var w=poidsRef(a);var t="IMC <strong>"+fr(r1(w.imc))+"</strong> kg/m². Poids idéal "+fr(r1(w.pi))+" kg. Poids de référence <strong>"+fr(r1(w.ref))+" kg</strong>.";
+    if(a.poidsAnt>0){var p=(a.poidsAnt-a.poids)/a.poidsAnt*100;t+=" "+(p>=0?"Perte":"Prise")+" de "+fr(r1(Math.abs(p)))+" %"+(a.poidsAntMois>0?" en "+fr(a.poidsAntMois)+" mois":"")+".";}
+    $("patLine").innerHTML=t;}else $("patLine").textContent="";
+  var lab={non:"Pas de choc",ctrl:"Choc contrôlé",nonctrl:"Choc non contrôlé"}[a.choc];
+  var pk=a.propofol*1.1,gk=a.g5*0.2;$("nncLine").innerHTML=(pk||gk)?"Soit <strong>"+r0(pk+gk)+" kcal/j</strong> ("+(pk?"propofol "+r0(a.propofol)+" mL/j = "+r0(pk)+" kcal":"")+(pk&&gk?" ; ":"")+(gk?"glucose "+r0(gk/4)+" g/j = "+r0(gk)+" kcal":"")+")":"";
+  $("chocLine").innerHTML="État déduit : <strong>"+lab+"</strong>";
+}
+function rng(a,u,dec){var f=dec?r1:r0;return a[0]===a[1]?f(a[0])+" "+u:f(a[0])+"–"+f(a[1])+" "+u}
+var last="",SHOWNEED=false;
+function cl(x){return esc(String(x).replace(/\s*\((?:SRLF|ESPEN|ASPEN|NICE)[^)]*\)/g,"").replace(/\s+\./g,"."))}
+function render(){
+  applyIf();var a=read(), out=$("out");liveLines(a);
+  var need=[];
+  document.querySelectorAll("[data-rq]").forEach(function(l){var r=l.dataset.rq,ok,box;
+    if(r==="lib"){ok=!!document.querySelector("#lib input:checked");box=$("prodbox")}
+    else if(!vis(l)){ok=true}
+    else if(r.indexOf("radio:")===0){ok=!!rv(r.slice(6));box=l.parentNode}
+    else{var e=$(r.slice(1));ok=e.value.trim()!==""&&!isNaN(parseFloat(e.value));box=l.parentNode}
+    if(box)box.classList.toggle("need-hl",!ok&&SHOWNEED);if(!ok)need.push(box||l)});
+  if(need.length){out.innerHTML='<div class="al">Complétez tous les champs marqués d\'un astérisque pour obtenir la prescription. <button type="button" class="ghost" id="goNeed">Aller au premier champ manquant</button></div>';
+    $("goNeed").onclick=function(){SHOWNEED=true;render();var b=document.querySelector(".need-hl");if(b){if(b.tagName==="DETAILS")b.open=true;b.scrollIntoView({block:"center",behavior:"smooth"});var x=b.querySelector("input:not([type=checkbox]):not([type=radio])");if(x)setTimeout(function(){x.focus()},300)}};
+    FB={a:a,items:[],txt:""};fbFill();return}
+  var miss=[],chk=function(id,bad,lab){var e=$(id),on=bad&&vis(e);e.classList.toggle("missing",on);if(on)miss.push(lab)};
+  chk("ci",a.ci.length===0,"contre-indication à la NE");
+  chk("intBox",!(a.tVom||a.tDist||a.tDiar||a.tPersist),"signes d'intolérance");
+  chk("surchBox",!(a.poidsHab>0),"poids sec ou habituel");
+  chk("artBox",!((a.neProd&&a.neVol>0)||(a.npProd&&a.npVol>0)),"nutrition en cours (produit et débit)");
+  chk("exsBox",!(parseFloat($("exsL").value)>0),"volume d'exsudat");
+  chk("nncBox",!(a.propofol>0||a.g5>0),"débit de propofol ou de glucosé");
+  FB={a:a,items:[],txt:""};
+  if(miss.length){out.innerHTML='<div class="al">Complétez les champs signalés en rouge pour obtenir la prescription. <button type="button" class="ghost" id="goNeed">Aller au champ</button></div>';$("goNeed").onclick=function(){var b=document.querySelector(".cond.missing:not([hidden])");if(b)b.scrollIntoView({block:"center",behavior:"smooth"})};fbFill();return}
+  var Q=coherence(a,dispo());
+  var lnk=function(x){return '<div class="al">'+esc(x.t)+(x.f&&$(x.f)?' <button type="button" class="ghost go" data-f="'+x.f+'">Aller au champ</button>':'')+'</div>'};
+  var bindGo=function(){out.querySelectorAll(".go").forEach(function(g){g.onclick=function(){var e=$(g.dataset.f);e.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(function(){e.focus()},300)}})};
+  var unconf=Q.warn.filter(function(x){return !CONF[x.t]});
+  if(Q.bloq.length||unconf.length){var hh="";
+    if(Q.bloq.length)hh+='<h2>Incohérence à corriger</h2><p class="small" style="margin-top:0">Aucune prescription tant que la saisie n\'est pas corrigée.</p>'+Q.bloq.map(lnk).join("");
+    if(unconf.length)hh+='<h2>Données inhabituelles à confirmer</h2><p class="small" style="margin-top:0">Corrigez si c\'est une erreur de saisie, sinon confirmez.</p>'+unconf.map(lnk).join("")+(Q.bloq.length?'':'<p><button type="button" id="confOk">Je confirme ces données</button></p>');
+    out.innerHTML=hh;bindGo();
+    if($("confOk"))$("confOk").onclick=function(){unconf.forEach(function(x){CONF[x.t]=1});render()};
+    FB.items=Q.bloq.concat(unconf).map(function(x){return "Incohérence : "+x.t});fbFill();return}
+  var R=calc(a,dispo()), w=R.w, h="";
+  if(Q.warn.length)h+='<div class="warnbox"><strong>Données inhabituelles confirmées</strong><ul>'+Q.warn.map(function(x){return '<li>'+esc(x.t)+'</li>'}).join("")+'</ul></div>';
+  var diff=R.diffAct;
+  var shown=diff?R.props:R.props.slice(0,1);
+  h+='<section class="recbox"><h2>Recommandation à J'+a.jour+'</h2>';
+  R.actions.forEach(function(x){h+='<div class="todo '+x.t+'">'+cl(x.x)+'</div>'});
+  if(R.oral)h+='<div class="todo change">'+cl(R.oral.txt)+'</div>';
+  var rx=function(tag,nom,rate,v24,detail){return '<div class="rx"><div class="pn"><span class="tag">'+tag+'</span>'+esc(nom)+'</div><div class="rate">'+rate+' <small>mL/h</small></div><div class="r24">soit '+v24+' mL/24 h</div><div class="small">'+detail+'</div></div>'};
+  var rxNE=function(c){return rx("NE",c.p.nom,c.rate,c.rate*24,(c.cur!==undefined?(Math.abs(c.cur-c.rate)<5?'Débit actuel ('+c.cur+' mL/h) à garder. ':'Actuellement '+c.cur+' mL/h. '):'')+r0(c.kcal)+' kcal et '+r0(c.prot)+' g de protéines par jour')};
+  var rxNP=function(n){return rx("NP",n.p.nom,n.rate,r0(n.vol),r0(n.kcal)+' kcal et '+r0(n.prot)+' g d\'acides aminés par jour')};
+  var ul=function(L){return L.length?'<ul>'+L.map(function(x){return '<li>'+cl(x)+'</li>'}).join("")+'</ul>':''};
+  var keep=function(x){return x.indexOf("Solutions enrichies")<0&&x.indexOf("NE et NP acceptables")<0&&x.indexOf("Alimentation orale seule")<0};
+  var opt=function(titre,step,cols){var o='<div class="opt"><div class="opth">'+titre+'</div>'+(step?'<div class="step">'+cl(step)+'</div>':'')+'<div class="cols">';
+    var two=cols.length>1&&cols[0].kd!==cols[1].kd;if(!two)cols=cols.slice(0,1);
+    cols.forEach(function(c){o+='<div class="col'+(c.k==="espen"?" es":"")+'">'+(two?'<div class="ref">'+(c.k==="srlf"?"SRLF":"ESPEN")+'</div>':'')+(c.body||'<div class="pn">Pas de nutrition artificielle</div>')+ul(c.L)+'</div>'});
+    return o+'</div></div>'};
+  var main=shown.map(function(P){var b=(P.prod?rxNE(P.prod):''),L=P.lignes.filter(keep);
+    if(P.npComp&&R.cur.ne>0){var vr=r0(a.neVol/24);b+=rx("NE",R.cur.neNom||"NE en cours",vr,r0(a.neVol),'Débit actuel, à poursuivre ('+r0(R.cur.ne)+' kcal/j)');L=L.filter(function(x){return x.indexOf("Poursuivre la NE au débit toléré")<0})}
+    b+=(P.np?rxNP(P.np):'');return {k:P.k,kd:R.kd(P),body:b,L:L}});
+  var anyNE=shown.some(function(P){return P.prod||P.npComp}),anyNP=shown.some(function(P){return P.np});
+  if(R.sonde&&shown.some(function(P){return P.alt})){
+    h+=opt("Option 1 : Nutrition entérale","Poser une sonde gastrique, puis débuter :",main);
+    var alts=shown.map(function(P){var L=(P.alt?P.alt.lignes:[]).slice();
+      if(!diff&&P.alt&&P.alt.np&&R.props[1]&&R.props[1].alt&&!R.props[1].alt.np&&a.jour<3)L.unshift("L'ESPEN propose plutôt d'attendre J3 à J7 avant de débuter la NP.");
+      return {k:P.k,kd:R.ka(P),body:P.alt&&P.alt.np?rxNP(P.alt.np):(L.length?' ':''),L:L}});
+    h+=opt("Option 2 : Nutrition parentérale","",alts);
+  }else{
+    var titre=R.voieT||(anyNE&&anyNP?"Nutrition entérale et parentérale":anyNE?"Nutrition entérale":anyNP?"Nutrition parentérale":"Pas de nutrition artificielle");
+    main.forEach(function(c){if(!c.body&&c.L.length)c.body=' '});
+    h+=opt(titre,R.sonde&&!anyNE?"":R.voie,main);
+  }
+  h+='<p class="tg">'+(diff?'Cible SRLF : '+rng(R.srlf.e,"")+' kcal/j et '+rng(R.srlf.p,"")+' g de protéines/j. Cible ESPEN : '+rng(R.espen.e,"")+' kcal/j et '+rng(R.espen.p,"")+' g de protéines/j.':'Cible : '+rng(R.srlf.e,"")+' kcal/j et '+rng(R.srlf.p,"")+' g de protéines/j'+(rng(R.espen.e,"")+rng(R.espen.p,"")!==rng(R.srlf.e,"")+rng(R.srlf.p,"")?' (ESPEN : '+rng(R.espen.e,"")+' kcal/j et '+rng(R.espen.p,"")+' g)':'')+'.')+(R.nnc>0?' Cibles comprenant '+r0(R.nnc)+' kcal/j déjà apportées par propofol ou glucosé.':'')+'</p>';
+  h+='</section>';
+  var AL={stop:'Arrêter',reduce:'Réduire',change:'Modifier',ok:'Inchangé'};
+  if(R.alerts.length)h+='<h2>Attention</h2>'+R.alerts.map(function(x){return '<div class="al">'+cl(x)+'</div>'}).join("");
+  var cell=function(P,kc,pr,d){var t=rng(kc,"")+' kcal, '+rng(pr,"")+' g';if(P&&P.prod){var m=Math.max(0,(kc[0]+kc[1])/2-R.nnc-R.cur.oral),rr=Math.max(10,Math.round(m/(P.prod.p.kcal/P.prod.p.vol)/24));if(a.hypoT&&d===a.jour)rr=Math.min(rr,20);t='<strong>'+rr+' mL/h</strong> de '+esc(P.prod.p.nom)+'<br><span class="small">'+t+'</span>'}else if(P&&P.np&&!P.npComp){var m2=Math.max(0,(kc[0]+kc[1])/2-R.nnc-R.cur.oral),q=P.np.p;t='<strong>'+Math.max(1,Math.round(Math.min(m2/(q.kcal/q.vol),q.vol)/24))+' mL/h</strong> de '+esc(q.nom)+'<br><span class="small">'+t+'</span>'}return t};
+  var pdiff=diff&&R.kd(R.props[0])!==R.kd(R.props[1]),pshown=pdiff?shown:shown.slice(0,1);
+  var G=[];R.plan.forEach(function(p){var c=pshown.map(function(P){return P.k==="srlf"?cell(P,p.s,p.sp,p.j):cell(P,p.e,[p.ep,p.ep],p.j)}),k=c.join("|");if(G.length&&G[G.length-1].k===k)G[G.length-1].b=p.j;else G.push({a:p.j,b:p.j,k:k,c:c})});
+  if(G.length===1){h+='<p><strong>Jours suivants :</strong> poursuivre à l\'identique'+(a.vent!=="VMI"&&a.mange!=="oui"?", et réévaluer chaque jour la reprise de l\'alimentation orale":"")+'.</p>';}else{
+  h+='<details class="more" open><summary>Plan des prochains jours</summary><div class="scroll"><table><thead><tr><th>Jours</th>'+pshown.map(function(P){return '<th>'+(pdiff?(P.k==="srlf"?"SRLF":"ESPEN"):"Débit et apports")+'</th>'}).join("")+'</tr></thead><tbody>';
+  G.forEach(function(g,i){var last=i===G.length-1,lab=last&&G.length>1?"À partir de J"+g.a:(G.length===1?"J"+g.a+" et suivants":(g.a===g.b?"J"+g.a:"J"+g.a+" à J"+g.b));h+='<tr><td style="white-space:nowrap">'+lab+'</td>'+g.c.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr>'});
+  h+='</tbody></table></div></details>';}
+  h+='<details class="more"><summary>Surveillance</summary><ul>'+R.surv.map(function(x){return '<li>'+cl(x)+'</li>'}).join("")+'</ul></details>';
+  h+='<details class="more"><summary>Hypothèses retenues pour ce patient</summary><ul>'+R.hyp.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'<li>Sources : <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12263543/">SRLF/SFNCM 2025</a> (référence), <a href="https://edepot.wur.nl/637160">ESPEN 2023</a>, <a href="https://pubmed.ncbi.nlm.nih.gov/35365361/">ESPEN micronutriments 2022</a>, ESICM 2017 (nutrition entérale précoce), ASPEN/SCCM 2016, EFNS 2010 (encéphalopathie de Gayet-Wernicke). Compositions : RCP ANSM, fiches fabricants.</li><li>Outil d\'aide à la décision, ne remplace pas le jugement clinique. Aucune donnée enregistrée.</li></ul></details>';
+  h+='<p style="margin-top:14px"><button type="button" id="copy">Copier le résumé</button> <span id="cmsg" class="small"></span></p>';
+  out.innerHTML=h;
+  last=summary(a,R);
+  var it=[],sv=function(x){return cl(x).replace(/<[^>]+>/g,"")};
+  Q.warn.forEach(function(x){it.push("Donnée confirmée : "+x.t)});
+  it.push("Cibles : "+rng(R.srlf.e,"")+" kcal/j et "+rng(R.srlf.p,"")+" g de protéines/j"+(diff?" (SRLF), "+rng(R.espen.e,"")+" kcal/j et "+rng(R.espen.p,"")+" g/j (ESPEN)":""));
+  R.actions.forEach(function(x){it.push("Nutrition en cours : "+AL[x.t]+". "+sv(x.x))});
+  if(R.oral)it.push("Sevrage : "+sv(R.oral.txt));
+  (diff?R.props:R.props.slice(0,1)).forEach(function(P){var t="Prescription"+(diff?(P.k==="srlf"?" SRLF":" ESPEN"):"")+" : ",z=[];if(P.prod)z.push(P.prod.p.nom+" "+P.prod.rate+" mL/h");if(P.np)z.push(P.np.p.nom+" "+P.np.rate+" mL/h");it.push(t+(z.length?z.join(" et "):"aucune nutrition artificielle"));if(P.alt)it.push(t+"option 2, nutrition parentérale");
+    P.lignes.forEach(function(x){if(x.indexOf("Solutions enrichies")<0&&x.indexOf("NE et NP acceptables")<0)it.push(t+sv(x))})});
+  R.alerts.forEach(function(x){it.push("Attention : "+sv(x))});
+  it.push("Plan des prochains jours");it.push("Surveillance");
+  FB.items=it;FB.txt=last;fbFill();
+  $("copy").onclick=function(){navigator.clipboard.writeText(last).then(function(){$("cmsg").textContent="Copié."},function(){$("cmsg").textContent="Copie refusée par le navigateur."})};
+}
+function fr(x){return String(x).replace(".",",")}
+function summary(a,R){
+  var L=[], clean=function(x){return String(x).replace(/\s*\((?:SRLF|ESPEN|ASPEN|NICE)[^)]*\)/g,"").replace(/\s+\./g,".")};
+  var diff=R.diffAct;
+  var rg=function(v,u){return v[0]===v[1]?r0(v[0])+" "+u:r0(v[0])+" à "+r0(v[1])+" "+u};
+  L.push("J"+a.jour+" de réanimation. "+(a.sexe==="F"?"Femme":"Homme")+", "+a.taille+" cm, "+fr(a.poids)+" kg (IMC "+fr(r1(R.w.imc))+", poids de référence "+fr(r1(R.w.ref))+" kg).");
+  L.push({VMI:"Ventilation mécanique.",VNI:"Sous VNI ou oxygénothérapie à haut débit.",AA:"Ventilation spontanée."}[a.vent]+" "+(a.choc==="non"?"Patient stable hors amines.":a.choc==="ctrl"?"Sous amines, doses stables ou en baisse.":"Choc non contrôlé"+(a.vasoT==="hausse"?", amines en hausse":"")+(a.lactT==="hausse"?", lactate en hausse":"")+".")+(a.lact>0?" Lactate "+fr(a.lact)+" mmol/L.":""));
+  if(a.ci.length)L.push("Contre-indication à la NE : "+a.ci.join(", ").toLowerCase()+".");
+  var cur=[];if(a.neProd&&a.neVol>0)cur.push("NE par "+R.cur.neNom+" à "+r0(a.neVol/24)+" mL/h");if(a.npProd&&a.npVol>0)cur.push("NP par "+R.cur.npNom+" à "+r0(a.npVol/24)+" mL/h");
+  if(cur.length)L.push("Nutrition en cours : "+cur.join(", ")+".");
+  if(a.mange==="oui")L.push("Alimentation orale couvrant environ "+r0(a.oralPct)+" % de la cible.");
+  L.push((diff?"Objectifs SRLF : ":"Objectifs : ")+rg(R.srlf.e,"kcal/j")+" et "+rg(R.srlf.p,"g de protéines/j")+"."+(diff?" Objectifs ESPEN : "+rg(R.espen.e,"kcal/j")+" et "+rg(R.espen.p,"g de protéines/j")+".":""));
+  R.actions.forEach(function(x){L.push(clean(x.x))});
+  (diff?R.props:R.props.slice(0,1)).forEach(function(P){var s=[];if(P.prod)s.push(P.prod.p.nom+" à "+P.prod.rate+" mL/h, soit "+(P.prod.rate*24)+" mL/24 h");if(P.np)s.push(P.np.p.nom+" à "+P.np.rate+" mL/h, soit "+r0(P.np.vol)+" mL/24 h");
+    if(s.length)L.push("Proposition"+(diff?(P.k==="srlf"?" SRLF":" ESPEN"):"")+" : "+s.join(" et ")+".");
+    if(P.alt&&P.alt.np)L.push("Option 2, nutrition parentérale : "+P.alt.np.p.nom+" à "+P.alt.np.rate+" mL/h, soit "+r0(P.alt.np.vol)+" mL/24 h.")});
+  R.alerts.forEach(function(x){L.push(clean(x))});
+  return L.join("\n");
+}
+$("ci").innerHTML=CI.map(function(c,i){return '<label class="chk"><input type="checkbox" value="'+esc(c)+'" id="ci'+i+'"> '+esc(c)+'</label>'}).join("");
+drawLib();
+["jour","taille","poids","poidsHab","oralPct","exsL"].forEach(function(id){var l=document.querySelector('label[for="'+id+'"]');if(l){l.classList.add("req");l.dataset.rq="#"+id}});
+document.querySelector("#prodbox .ttl").dataset.rq="lib";
+(function(){var seen={};document.querySelectorAll('#f input[type="radio"]').forEach(function(i){if(seen[i.name])return;seen[i.name]=1;var b=i.closest(".seg"),l=b&&b.previousElementSibling;if(!l||l.classList.contains("seg")){var q=i.closest(".q");l=q?q.querySelector(":scope > span, .lab"):null}if(l){l.classList.add("req");l.dataset.rq="radio:"+i.name}})})();
+
+var PKEY="nutriguide-usi-produits";
+function saveProd(){try{var ids=[];document.querySelectorAll("#lib input:checked").forEach(function(i){ids.push(i.value)});localStorage.setItem(PKEY,JSON.stringify({ids:ids,custom:custom}))}catch(e){}}
+(function(){try{var d=JSON.parse(localStorage.getItem(PKEY)||"null");if(d&&d.ids&&d.ids.length){custom=(d.custom||[]).slice();drawLib();document.querySelectorAll("#lib input").forEach(function(i){i.checked=d.ids.indexOf(i.value)>=0});var pb=$("prodbox");if(pb)pb.open=false;}}catch(e){}})();
+drawSelects();
+var FB={a:null,items:[],txt:""},CONF={};
+function fbFill(){var s=$("fbItem"),v=s.value;s.innerHTML='<option value="">Ensemble des résultats</option>'+FB.items.map(function(x){var t=x.length>110?x.slice(0,107)+"…":x;return '<option value="'+esc(x)+'">'+esc(t)+'</option>'}).join("");if(FB.items.indexOf(v)>=0)s.value=v}
+function fbReport(){var c=[];document.querySelectorAll("#fbCat input:checked").forEach(function(i){c.push(i.value)});
+  var t=$("fbTxt").value.trim(),L=["SIGNALEMENT NutriGuide USI"];
+  L.push("Recommandation concernée : "+($("fbItem").value||"ensemble des résultats"));
+  L.push("Problème : "+(c.length?c.join(", "):"non précisé"));
+  L.push("Attendu : "+(t||"non précisé"));
+  if(FB.txt)L.push("","Résumé du cas :",FB.txt);
+  L.push("","Données saisies (pour reproduire) :",JSON.stringify({saisie:FB.a,produits:dispo().map(function(p){return p.id})}));
+  return L.join("\n")}
+$("fbCopy").addEventListener("click",function(){var c=document.querySelectorAll("#fbCat input:checked").length,t=$("fbTxt").value.trim();
+  if(!c&&!t){$("fbMsg").textContent="Cochez un problème ou écrivez ce que vous auriez proposé.";return}
+  navigator.clipboard.writeText(fbReport()).then(function(){$("fbMsg").textContent="Copié. Collez-le dans la conversation du projet."},function(){$("fbMsg").textContent="Copie refusée par le navigateur."})});
+$("f").addEventListener("input",function(e){var t=e.target;if(t.inputMode==="decimal"&&t.value.indexOf(",")>=0){var c=t.selectionStart;t.value=t.value.replace(/,/g,".");try{t.setSelectionRange(c,c)}catch(x){}}if(e.target.closest("#lib"))drawSelects();render()});
+$("f").addEventListener("change",function(e){if(e.target.closest("#lib")){drawSelects();saveProd()}render()});
+$("f").addEventListener("submit",function(e){e.preventDefault()});
+document.addEventListener("mousedown",function(e){if(e.target.closest&&e.target.closest("#out button"))e.preventDefault()},true);
+$("mAdd").addEventListener("click",function(){
+  var nom=$("mNom").value.trim(),vol=parseFloat($("mVol").value),kc=parseFloat($("mKcal").value),pr=parseFloat($("mProt").value);
+  if(!nom||!(vol>0)||!(kc>0)||!(pr>=0)){$("mMsg").textContent="Nom, volume, énergie et protéines sont requis.";return}
+  var t=$("mType").value,osm=parseFloat($("mOsm").value)||0;
+  var p={id:"c"+Date.now(),nom:nom,lab:"Ajout manuel",type:t,vol:vol,kcal:kc,prot:pr,glu:parseFloat($("mGlu").value)||0,lip:parseFloat($("mLip").value)||0,fib:$("mFib").checked,osm:osm,voie:t==="NP"?(osm>0&&osm<=850?"P":"C"):undefined};
+  custom.push(p);drawLib();setTimeout(saveProd,0);var i=document.querySelector('#lib input[value="'+p.id+'"]');if(i)i.checked=true;drawSelects();render();
+  $("mMsg").textContent="Produit ajouté et coché.";["mNom","mVol","mKcal","mProt","mGlu","mLip","mOsm"].forEach(function(id){$(id).value=""});
+});
+$("reset").addEventListener("click",function(){var f=$("f");HTMLFormElement.prototype.reset.call(f);f.querySelectorAll("input").forEach(function(i){if(i.type==="radio"||i.type==="checkbox")i.checked=false;else i.value=""});var keepIds=[];try{keepIds=(JSON.parse(localStorage.getItem(PKEY)||"null")||{}).ids||[]}catch(x){}CONF={};SHOWNEED=false;drawLib();document.querySelectorAll("#lib input").forEach(function(i){i.checked=keepIds.indexOf(i.value)>=0});drawSelects();render();window.scrollTo({top:0,behavior:"smooth"})});
+render();
+}
+</script>
+<script>
+(function(){
+var b=document.getElementById("goRes"),o=document.getElementById("out"),vis=false;
+function upd(){b.hidden=vis||!o.querySelector(".recbox")}
+if("IntersectionObserver" in window){new IntersectionObserver(function(e){vis=e[0].isIntersecting;upd()}).observe(o)}
+new MutationObserver(upd).observe(o,{childList:true});
+b.addEventListener("click",function(){o.scrollIntoView({behavior:"smooth",block:"start"})});
+upd();
+var K="nutriguide-a2hs-ferme",ua=navigator.userAgent,box=document.getElementById("a2hs");
+var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+var ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+var ferme=false;try{ferme=localStorage.getItem(K)==="1"}catch(x){}
+if(!standalone&&!ferme&&(ios||and||matchMedia("(pointer: coarse)").matches)){box.hidden=false;document.getElementById(ios?"a2ios":and?"a2and":"a2oth").hidden=false}
+document.getElementById("a2x").addEventListener("click",function(){box.hidden=true;try{localStorage.setItem(K,"1")}catch(x){}});
+var dp=null,ib=document.getElementById("a2inst");
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;ib.hidden=false});
+ib.addEventListener("click",function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(r){if(r.outcome==="accepted"){box.hidden=true;try{localStorage.setItem(K,"1")}catch(x){}}dp=null;ib.hidden=true})});
+window.addEventListener("appinstalled",function(){box.hidden=true});
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude|anthropic/.test(location.hostname)){navigator.serviceWorker.register("sw.js").catch(function(){})}
+})();
+</script>
+</body>
+</html>

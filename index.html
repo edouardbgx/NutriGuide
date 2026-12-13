@@ -481,7 +481,7 @@ function calc(a,produits){
         if(ch){P.prod=ch;
           if(a.hypoT&&ch.rate>20){ch.rate=20;ch.vol=480;ch.kcal=480*ch.p.kcal/ch.p.vol;ch.prot=480*ch.p.prot/ch.p.vol;}
           if(k==="srlf"&&a.vent==="VMI"&&j<=6)P.lignes.push("Solutions enrichies en énergie ou protéines déconseillées en semaine 1.");
-          if(a.choc==="ctrl"&&ch.rate>20&&!(cur.ne>0))P.lignes.push("Choc contrôlé : commencer à 10 à 20 mL/h, puis augmenter jusqu'à ce débit.");
+          if(a.choc==="ctrl"&&ch.rate>20&&!(cur.ne>0)){var mid=Math.round((10+ch.rate)/2);P.rampe=[10,mid,ch.rate];P.lignes.push("Choc contrôlé : débuter à 10 mL/h, passer à "+mid+" mL/h après 24 h, puis à "+ch.rate+" mL/h après 48 h.");}
         }
       }
       if(!accesEnt){var al=[],anp=null;
@@ -579,7 +579,7 @@ function calc(a,produits){
   if(R.oralFirst)H.push("Patient qui mange sans sonde : compléments nutritionnels oraux avant la NE (ESPEN 2023).");
   if(R.neUp)H.push("NE bien tolérée : augmenter la NE plutôt qu'ajouter une NP de complément, réservée à l'échec de la NE (SRLF 2025).");
   var hd=(a.vaso==="oui"?(a.vasoT==="hausse"?"amines en hausse":"amines stables ou en baisse"):"pas d'amines")+(a.lact>0?", lactate "+fx(a.lact)+" mmol/L"+(a.lact>2?(a.lactT==="hausse"?" en hausse":" stable ou en baisse"):""):"");
-  H.push({non:"Pas de choc ("+hd+") : nutrition débutée sans restriction hémodynamique (SRLF 2025, ESPEN 2023).",ctrl:"Choc contrôlé ("+hd+") : NE débutée à faible débit puis augmentée (ESPEN 2023 ; ESICM 2017).",nonctrl:"Choc non contrôlé ("+hd+") : nutrition différée jusqu'au contrôle du choc (ESPEN 2023 ; ESICM 2017). Critère retenu par le module : amines en hausse ou lactate > 2 mmol/L en hausse, car aucune recommandation ne le chiffre."}[a.choc]);
+  H.push({non:"Pas de choc ("+hd+") : nutrition débutée sans restriction hémodynamique (SRLF 2025, ESPEN 2023).",ctrl:"Choc contrôlé ("+hd+") : NE débutée à faible dose dès que le choc est contrôlé (ESPEN 2023 ; ESICM 2017), à 10 mL/h (ESICM 2017 : départ à 10–20 mL/h), débit cible atteint en 48 h car la cible ne doit pas être atteinte avant 48–72 h (ESPEN 2023) ; palier intermédiaire à mi-chemin à 24 h, aucune recommandation ne chiffrant les paliers.",nonctrl:"Choc non contrôlé ("+hd+") : nutrition différée jusqu'au contrôle du choc (ESPEN 2023 ; ESICM 2017). Critère : amines en hausse ou lactate > 2 mmol/L en hausse, c'est-à-dire objectifs hémodynamiques ou de perfusion tissulaire non atteints (ESPEN 2023 ; ESICM 2017) ; la SRLF 2025 ne définit pas ce seuil."}[a.choc]);
   if(hypoP)H.push("Phosphore à "+fx(r1(u.ph*100)/100)+" mmol/L (< 0,65) : hypophosphorémie de renutrition inappropriée, d'où la restriction à 20 kcal/h pendant 48 h (SRLF 2025, ESPEN 2023) et la thiamine (ESPEN micronutriments 2022).");
   else if(a.rDenut)H.push("Risque de renutrition inappropriée ("+why.join(", ")+") : apports augmentés progressivement, thiamine avant de nourrir (ESPEN 2023 ; ESPEN micronutriments 2022 ; critères NICE).");
   if(a.alcool)H.push("Alcoolisme chronique : risque élevé de carence en thiamine, d'où la thiamine IV avant tout glucose (EFNS 2010 ; doses de prévention et de traitement de l'encéphalopathie de Gayet-Wernicke selon des avis d'experts, faute d'essai randomisé).");
@@ -723,7 +723,8 @@ function refcases(){
     ["Brûlé grave J10 : protéines ESPEN 1,5 à 2 g/kg",{jour:10,brule:true},function(R){return Math.round(R.espen.p[0])===123&&Math.round(R.espen.p[1])===164}],
     ["EER continue J10 : protéines ESPEN 1,5 à 1,7 g/kg",{jour:10,eerC:true},function(R){return Math.round(R.espen.p[0])===123&&Math.round(R.espen.p[1])===139}],
     ["Diarrhée J10 : produit avec fibres",{jour:10,tDiar:true},function(R){return R.props[0].prod&&R.props[0].prod.p.fib}],
-    ["Propofol 200 mg/h (1 %) déduit : 528 kcal/j",{propofol:480},function(R){return Math.round(R.nnc)===528}]
+    ["Propofol 200 mg/h (1 %) déduit : 528 kcal/j",{propofol:480},function(R){return Math.round(R.nnc)===528}],
+    ["Choc contrôlé J10 : montée 10 mL/h, palier à 24 h, cible à 48 h",{jour:10,choc:"ctrl",vaso:"oui"},function(R){var P=R.props[0];return P.prod&&P.rampe&&P.rampe[0]===10&&P.rampe[2]===P.prod.rate&&P.rampe[1]>10&&P.rampe[1]<P.prod.rate}]
   ];
   return C.map(function(c){var a=JSON.parse(JSON.stringify(Object.assign({},base,c[1])));var ok=false;try{ok=!!c[2](calc(a,LIB))}catch(e){}return {nom:c[0],ok:ok}});
 }

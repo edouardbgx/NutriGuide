@@ -481,7 +481,6 @@ function calc(a,produits){
         if(ch){P.prod=ch;
           if(a.hypoT&&ch.rate>20){ch.rate=20;ch.vol=480;ch.kcal=480*ch.p.kcal/ch.p.vol;ch.prot=480*ch.p.prot/ch.p.vol;}
           if(k==="srlf"&&a.vent==="VMI"&&j<=6)P.lignes.push("Solutions enrichies en énergie ou protéines déconseillées en semaine 1.");
-                    if(ch.prot<T.p[0]-10&&!T.restreint)P.lignes.push("Ajouter "+r0(T.p[0]-ch.prot)+" g/j de protéines (module protéique) : "+r0(ch.prot)+" g apportés pour une cible de "+(r0(T.p[0])===r0(T.p[1])?r0(T.p[0]):r0(T.p[0])+" à "+r0(T.p[1]))+" g.");
           if(a.choc==="ctrl"&&ch.rate>20&&!(cur.ne>0))P.lignes.push("Choc contrôlé : commencer à 10 à 20 mL/h, puis augmenter jusqu'à ce débit.");
         }
       }

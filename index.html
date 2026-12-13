@@ -305,7 +305,7 @@ summary{list-style-position:inside}
 <label for="fbItem">Recommandation concernée</label><select id="fbItem"></select>
 <label>Le problème</label>
 <div class="chips" id="fbCat"><label><input type="checkbox" value="Valeur ou débit faux"><span>Valeur ou débit faux</span></label><label><input type="checkbox" value="Dangereux pour le patient"><span>Dangereux pour le patient</span></label><label><input type="checkbox" value="Il manque une recommandation"><span>Il manque une recommandation</span></label><label><input type="checkbox" value="Alerte injustifiée"><span>Alerte injustifiée</span></label><label><input type="checkbox" value="Incohérence non détectée"><span>Incohérence non détectée</span></label><label><input type="checkbox" value="Superflu"><span>Superflu</span></label><label><input type="checkbox" value="Mal formulé"><span>Mal formulé</span></label></div>
-<label for="fbTxt">Ce que vous auriez proposé</label><textarea id="fbTxt" rows="3" placeholder="Par exemple : arrêter la NE, débit à 40 mL/h, ajouter une alerte sur…"></textarea>
+<label for="fbTxt">Expliquer le problème</label><textarea id="fbTxt" rows="3" placeholder="Par exemple : le débit proposé me paraît trop élevé parce que…"></textarea>
 <label for="fbContact">Votre nom ou e-mail, si vous souhaitez une réponse (facultatif)</label><input id="fbContact" type="text" autocomplete="off">
 <p><button type="button" id="fbCopy">Envoyer le signalement</button> <span id="fbMsg" class="small"></span></p>
 </details>
@@ -920,12 +920,12 @@ function fbReport(){var c=[];document.querySelectorAll("#fbCat input:checked").f
   var t=$("fbTxt").value.trim(),L=["SIGNALEMENT NutriGuide USI"];
   L.push("Recommandation concernée : "+($("fbItem").value||"ensemble des résultats"));
   L.push("Problème : "+(c.length?c.join(", "):"non précisé"));
-  L.push("Attendu : "+(t||"non précisé"));
+  L.push("Explication : "+(t||"non précisé"));
   if(FB.txt)L.push("","Résumé du cas :",FB.txt);
   L.push("","Données saisies (pour reproduire) :",JSON.stringify({saisie:FB.a,produits:dispo().map(function(p){return p.id})}));
   return L.join("\n")}
 $("fbCopy").addEventListener("click",function(){var c=document.querySelectorAll("#fbCat input:checked").length,t=$("fbTxt").value.trim();
-  if(!c&&!t){$("fbMsg").textContent="Cochez un problème ou écrivez ce que vous auriez proposé.";return}
+  if(!c&&!t){$("fbMsg").textContent="Cochez un problème ou expliquez-le.";return}
   var cs=[];document.querySelectorAll("#fbCat input:checked").forEach(function(i){cs.push(i.value)});
   var d={"form-name":"signalement",recommandation:$("fbItem").value||"ensemble des résultats",probleme:cs.join(", ")||"non précisé",attendu:t||"non précisé",contact:$("fbContact").value.trim(),rapport:fbReport()};
   var btn=$("fbCopy");btn.disabled=true;$("fbMsg").textContent="Envoi…";

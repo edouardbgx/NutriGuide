@@ -298,14 +298,16 @@ summary{list-style-position:inside}
 
 
 <section id="out" aria-live="polite"></section>
+<form name="signalement" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="recommandation"><input name="probleme"><textarea name="attendu"></textarea><input name="contact"><textarea name="rapport"></textarea><input name="bot-field"></form>
 <button type="button" id="goRes" hidden>Voir la recommandation ↓</button>
 <details class="card fb" id="fb"><summary><span class="ttl">Signaler un problème dans les recommandations</span></summary>
-<p class="small">Remplissez, copiez, puis collez le texte dans la conversation du projet. Le cas est joint sans aucune donnée identifiante. Rien n'est enregistré.</p>
+<p class="small">Le signalement est envoyé au concepteur de l'outil avec le cas saisi, sans aucune donnée identifiante.</p>
 <label for="fbItem">Recommandation concernée</label><select id="fbItem"></select>
 <label>Le problème</label>
 <div class="chips" id="fbCat"><label><input type="checkbox" value="Valeur ou débit faux"><span>Valeur ou débit faux</span></label><label><input type="checkbox" value="Dangereux pour le patient"><span>Dangereux pour le patient</span></label><label><input type="checkbox" value="Il manque une recommandation"><span>Il manque une recommandation</span></label><label><input type="checkbox" value="Alerte injustifiée"><span>Alerte injustifiée</span></label><label><input type="checkbox" value="Incohérence non détectée"><span>Incohérence non détectée</span></label><label><input type="checkbox" value="Superflu"><span>Superflu</span></label><label><input type="checkbox" value="Mal formulé"><span>Mal formulé</span></label></div>
 <label for="fbTxt">Ce que vous auriez proposé</label><textarea id="fbTxt" rows="3" placeholder="Par exemple : arrêter la NE, débit à 40 mL/h, ajouter une alerte sur…"></textarea>
-<p><button type="button" id="fbCopy">Copier le signalement</button> <span id="fbMsg" class="small"></span></p>
+<label for="fbContact">Votre nom ou e-mail, si vous souhaitez une réponse (facultatif)</label><input id="fbContact" type="text" autocomplete="off">
+<p><button type="button" id="fbCopy">Envoyer le signalement</button> <span id="fbMsg" class="small"></span></p>
 </details>
 </div>
 
@@ -924,7 +926,12 @@ function fbReport(){var c=[];document.querySelectorAll("#fbCat input:checked").f
   return L.join("\n")}
 $("fbCopy").addEventListener("click",function(){var c=document.querySelectorAll("#fbCat input:checked").length,t=$("fbTxt").value.trim();
   if(!c&&!t){$("fbMsg").textContent="Cochez un problème ou écrivez ce que vous auriez proposé.";return}
-  navigator.clipboard.writeText(fbReport()).then(function(){$("fbMsg").textContent="Copié. Collez-le dans la conversation du projet."},function(){$("fbMsg").textContent="Copie refusée par le navigateur."})});
+  var cs=[];document.querySelectorAll("#fbCat input:checked").forEach(function(i){cs.push(i.value)});
+  var d={"form-name":"signalement",recommandation:$("fbItem").value||"ensemble des résultats",probleme:cs.join(", ")||"non précisé",attendu:t||"non précisé",contact:$("fbContact").value.trim(),rapport:fbReport()};
+  var btn=$("fbCopy");btn.disabled=true;$("fbMsg").textContent="Envoi…";
+  fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(d).toString()}).then(function(r){
+    if(!r.ok)throw 0;$("fbMsg").textContent="Envoyé, merci.";document.querySelectorAll("#fbCat input").forEach(function(i){i.checked=false});$("fbTxt").value="";
+  }).catch(function(){$("fbMsg").textContent="Envoi impossible (pas de réseau ?). Réessayez plus tard.";}).then(function(){btn.disabled=false})});
 $("f").addEventListener("input",function(e){var t=e.target;if(t.inputMode==="decimal"&&t.value.indexOf(",")>=0){var c=t.selectionStart;t.value=t.value.replace(/,/g,".");try{t.setSelectionRange(c,c)}catch(x){}}if(e.target.closest("#lib"))drawSelects();render()});
 $("f").addEventListener("change",function(e){if(e.target.closest("#lib")){drawSelects();saveProd()}render()});
 $("f").addEventListener("submit",function(e){e.preventDefault()});

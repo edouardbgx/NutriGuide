@@ -76,7 +76,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:32px}
 fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 16px;padding:12px 14px;background:var(--panel)}
 legend{font-weight:700;padding:0 6px}
 label{display:block;font-size:15px;margin:8px 0 2px}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
 input[type=number],input[type=text],select{width:100%;font:16px "IBM Plex Sans",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--srlf);outline-offset:1px}
 .chk{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:15px}
@@ -189,6 +189,19 @@ header{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,env(
 .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom));padding-left:max(4vw,12px,env(safe-area-inset-left));padding-right:max(4vw,12px,env(safe-area-inset-right))}
 summary{list-style-position:inside}
 #goRes{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;min-height:52px;padding:10px 22px;font-size:17px;border-radius:26px;box-shadow:0 4px 14px rgba(15,29,46,.3);white-space:nowrap}
+/* alignement des grilles de champs */
+.row{align-items:stretch}
+.row>div{display:flex;flex-direction:column}
+.row>div>label,.row>div>.lab{flex:1 0 auto;display:block;font-size:15px;line-height:1.3;margin:8px 0 4px}
+@supports (grid-template-rows:subgrid){
+  .row{row-gap:0}
+  .row>div:has(>:nth-child(2):last-child){display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:start}
+  .row>div:has(>:nth-child(2):last-child)>:first-child{align-self:end}
+}
+.lab{line-height:1.3;margin:8px 0 4px}
+input[type=number],input[type=text],select{min-height:46px;height:46px}
+.seg span{min-height:44px}
+.unit2{align-items:stretch}
 @media(max-width:600px){
   .wrap{padding-top:12px;gap:12px}
   header{padding-bottom:12px}
@@ -197,12 +210,15 @@ summary{list-style-position:inside}
   #out{padding:14px 12px}
   .q{flex-direction:column;align-items:stretch;gap:6px}
   .q>.seg{display:flex;width:100%}
-  .seg span{min-height:46px;padding:8px 6px}
+  .seg span{min-height:44px;padding:8px 6px}
   .chips span{min-height:44px}
   .chk{min-height:40px;align-items:center}
   .chk input,.prod input{width:24px;height:24px;margin-top:0}
   .prod{padding:8px 0}
   .unit2 select{min-width:5.5em}
+  .row:has(.unit2),.row:has(>.cond .seg){grid-template-columns:minmax(0,1fr)}
+  .unit2{grid-template-columns:minmax(0,1fr) 8em}
+  .unit2 select{width:100%}
   .cols,.recos{grid-template-columns:minmax(0,1fr)}
   details.more summary{min-height:44px;display:flex;align-items:center}
   .prodbox>summary,.sub>summary,.fb>summary{min-height:44px}
@@ -281,7 +297,7 @@ summary{list-style-position:inside}
 <div class="row"><div><label for="npProd">NP</label><select id="npProd"></select></div><div><label for="npVol">Débit NP actuel (mL/h)</label><input id="npVol" type="text" inputmode="decimal" min="0"></div></div></div>
 <div class="q"><span>Propofol ou glucosé IV ?</span><div class="seg"><label><input type="radio" name="nncq" value="non"><span>Non</span></label><label><input type="radio" name="nncq" value="oui"><span>Oui</span></label></div></div>
 <div class="cond" data-if="nncq=oui" id="nncBox" data-msg="Indiquez un débit de propofol ou de glucosé.">
-<div class="row"><div><label for="propMg">Propofol (mg/h)</label><input id="propMg" type="text" inputmode="decimal" min="0" step="10"></div><div><label for="propC">Concentration</label><select id="propC"><option value="10">1 % (10 mg/mL)</option><option value="20">2 % (20 mg/mL)</option></select></div></div>
+<div class="row"><div><label for="propMg">Propofol (mg/h)</label><input id="propMg" type="text" inputmode="decimal" min="0" step="10"></div><div><label for="propC">Concentration</label><select id="propC"><option value="10">1 %</option><option value="20">2 %</option></select></div></div>
 <div class="row"><div><label for="gluMl">Glucosé IV (mL/h)</label><input id="gluMl" type="text" inputmode="decimal" min="0"></div><div><label for="gluC">Concentration</label><select id="gluC"><option value="5">G5 %</option><option value="10">G10 %</option><option value="30">G30 %</option></select></div></div>
 <p id="nncLine" class="calc"></p></div>
 </div>

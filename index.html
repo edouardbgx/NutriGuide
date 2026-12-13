@@ -181,7 +181,7 @@ button{border-radius:6px}
 
 /* téléphone */
 #a2hs{display:flex;gap:10px;align-items:flex-start;background:light-dark(#e8f0fb,#132338);border-bottom:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left))}
-#a2hs .a2t{flex:1}#a2hs p{margin:6px 0 0;font-size:15px}#a2hs .ico{display:inline-block;font-weight:700;padding:0 4px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+#a2hs .a2t{flex:1}#a2hs p{margin:6px 0 0;font-size:15px}#a2hs .ico{display:inline-flex;align-items:center;justify-content:center;vertical-align:-5px;min-width:24px;height:24px;padding:0 3px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--srlf);font-weight:700;line-height:1}#a2hs .ico svg{width:16px;height:16px}
 #a2inst{margin-top:8px}#a2x{flex:none;min-width:44px;padding:8px;border:0;font-size:18px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,label,summary,input,select,textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -214,9 +214,7 @@ summary{list-style-position:inside}
 <h1>NutriGuide <span>USI</span></h1>
 </header>
 <div id="a2hs" hidden><div class="a2t"><strong>Ajouter NutriGuide sur votre écran d'accueil</strong>
-<p id="a2ios" hidden>Sur iPhone, dans Safari : touchez le bouton Partager <span class="ico" aria-hidden="true">⬆︎</span> en bas de l'écran, puis « Sur l'écran d'accueil », puis « Ajouter ».</p>
-<p id="a2and" hidden>Sur Android, dans Chrome : touchez le menu <span class="ico" aria-hidden="true">⋮</span> en haut à droite, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».</p>
-<p id="a2oth" hidden>Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Sur Android, dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil ».</p>
+<p id="a2msg"></p>
 <p class="small">L'outil s'ouvre ensuite comme une application, même sans réseau.</p>
 <button type="button" id="a2inst" hidden>Installer</button></div>
 <button type="button" id="a2x" class="ghost" aria-label="Fermer">✕</button></div>
@@ -960,7 +958,22 @@ var K="nutriguide-a2hs-ferme",ua=navigator.userAgent,box=document.getElementById
 var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 var ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
 var ferme=false;try{ferme=localStorage.getItem(K)==="1"}catch(x){}
-if(!standalone&&!ferme&&(ios||and||matchMedia("(pointer: coarse)").matches)){box.hidden=false;document.getElementById(ios?"a2ios":and?"a2and":"a2oth").hidden=false}
+var SH='<span class="ico" aria-label="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></span>';
+var DOTS='<span class="ico" aria-label="menu">•••</span>',VDOTS='<span class="ico" aria-label="menu">⋮</span>',BARS='<span class="ico" aria-label="menu">☰</span>';
+var ACC="« Sur l\u2019écran d\u2019accueil »",msg;
+if(ios){
+  if(/CriOS/.test(ua))msg="Dans Chrome : touchez "+SH+" en haut à droite de la barre d\u2019adresse, puis "+ACC+", puis « Ajouter ».";
+  else if(/FxiOS/.test(ua))msg="Dans Firefox : touchez "+SH+" dans la barre d\u2019adresse, puis "+ACC+", puis « Ajouter ».";
+  else if(/EdgiOS/.test(ua))msg="Dans Edge : touchez "+SH+" (ou le menu "+DOTS+" puis « Partager »), puis "+ACC+", puis « Ajouter ».";
+  else if(/GSA|OPiOS|OPT\//.test(ua))msg="Touchez "+SH+" (bouton Partager, dans la barre d\u2019adresse ou dans le menu), puis "+ACC+", puis « Ajouter ». Si vous ne le trouvez pas, ouvrez cette page dans Safari.";
+  else msg="Dans Safari : touchez "+DOTS+" à droite de la barre d\u2019adresse, puis "+SH+" « Partager », puis "+ACC+", puis « Ajouter ». Sur les iPhone plus anciens, "+SH+" est directement en bas de l\u2019écran.";
+}else if(and){
+  if(/SamsungBrowser/.test(ua))msg="Dans Samsung Internet : touchez "+BARS+" en bas à droite, puis « Ajouter la page à », puis « Écran d\u2019accueil ».";
+  else if(/Firefox/.test(ua))msg="Dans Firefox : touchez "+VDOTS+", puis « Ajouter à l\u2019écran d\u2019accueil ».";
+  else if(/EdgA/.test(ua))msg="Dans Edge : touchez "+BARS+" ou "+DOTS+" en bas, puis « Ajouter au téléphone » ou « Ajouter à l\u2019écran d\u2019accueil ».";
+  else msg="Dans Chrome : touchez "+VDOTS+" en haut à droite, puis « Ajouter à l\u2019écran d\u2019accueil », puis « Installer ».";
+}else msg="Sur iPhone : menu "+DOTS+" de Safari, puis "+SH+" « Partager », puis "+ACC+". Sur Android : menu "+VDOTS+" de Chrome, puis « Ajouter à l\u2019écran d\u2019accueil ».";
+if(!standalone&&!ferme&&(ios||and||matchMedia("(pointer: coarse)").matches)){box.hidden=false;document.getElementById("a2msg").innerHTML=msg}
 document.getElementById("a2x").addEventListener("click",function(){box.hidden=true;try{localStorage.setItem(K,"1")}catch(x){}});
 var dp=null,ib=document.getElementById("a2inst");
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;ib.hidden=false});
